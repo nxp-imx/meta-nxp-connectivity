@@ -6,7 +6,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7ca
 
 inherit pkgconfig
 
-SRCBRANCH = "v1.7-branch-imx_matter_2026_q3"
+SRCBRANCH = "v1.7-branch-imx_matter_2026_q4"
 IMX_MATTER_SRC ?= "git://github.com/NXP/matter.git;protocol=https"
 SRC_URI = "${IMX_MATTER_SRC};branch=${SRCBRANCH}"
 SRC_URI:append = " \
@@ -17,7 +17,7 @@ MATTER_PY_PATH ?= "${STAGING_BINDIR_NATIVE}/python3-native/python3"
 
 PATCHTOOL = "git"
 
-SRCREV = "c5d49e222fd6bd14905dcaa9176c697acdb57f0c"
+SRCREV = "6645bf3da33e0bf2948d96c5313da5f03603e1af"
 
 BB_ENV_PASSTHROUGH_ADDITIONS:append = " http_proxy https_proxy no_proxy HTTP_PROXY HTTPS_PROXY NO_PROXY"
 

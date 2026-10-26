@@ -22,7 +22,7 @@ MATTER_APPLICATIONS += " \
 MATTER_APPLICATIONS += " \
     'nxp-network-manager-app/linux|matter-nxp-network-manager-app|aarch64||matter-nxp-network-manager-app' \
     'nxp-evse-app/linux|chip-nxp-evse-app|aarch64||chip-nxp-evse-app' \
-    'nxp-jf-admin-app/linux|nxp-jfa-app|aarch64|pw_protobuf_compiler_PROTOC_BINARY="${STAGING_BINDIR_NATIVE}/protoc" pw_protobuf_compiler_GENERATE_PYTHON_TYPE_HINTS=false|nxp-jfa-app' \
+    'jf-admin-app/linux|jfa-app|aarch64|pw_protobuf_compiler_PROTOC_BINARY="${STAGING_BINDIR_NATIVE}/protoc" pw_protobuf_compiler_GENERATE_PYTHON_TYPE_HINTS=false|jfa-app' \
 "
 
 MATTER_APPLICATIONS += " \
