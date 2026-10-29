@@ -40,11 +40,11 @@ index 8bf784f..73eeda4 100644
  };
  
  &flexspi {
-diff --git a/arch/arm64/boot/dts/freescale/imx8mp-evk.dts b/arch/arm64/boot/dts/freescale/imx8mp-evk.dts
+diff --git a/arch/arm64/boot/dts/freescale/imx8mp-evk-common.dtsi b/arch/arm64/boot/dts/freescale/imx8mp-evk-common.dtsi
 index bf7603b..d113c03 100644
---- a/arch/arm64/boot/dts/freescale/imx8mp-evk.dts
-+++ b/arch/arm64/boot/dts/freescale/imx8mp-evk.dts
-@@ -19,6 +19,24 @@
+--- a/arch/arm64/boot/dts/freescale/imx8mp-evk-common.dtsi
++++ b/arch/arm64/boot/dts/freescale/imx8mp-evk-common.dtsi
+@@ -17,6 +17,24 @@
  		stdout-path = &uart2;
  	};
  
