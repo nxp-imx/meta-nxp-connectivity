@@ -329,19 +329,20 @@ build_machine() {
         return 1
     fi
 
-    source ../sources/imx-build-bamboo/build/hook-in-internal-servers.sh >> "${LOG_FILE}" 2>&1
+    if ! source ../sources/imx-build-bamboo/build/hook-in-internal-servers.sh >> "${LOG_FILE}" 2>&1; then
+        log "ERROR" "Internal server setup failed for ${machine_name}"
+        return 1
+    fi
 
     log "INFO" "Building imx-image-multimedia for ${RED}${machine_name}${NC}"
 
-    local temp_output=$(mktemp)
-
-    bitbake imx-image-multimedia 2>&1 | tee "${temp_output}" | while read line; do
+    bitbake imx-image-multimedia 2>&1 | while IFS= read -r line || [ -n "$line" ]; do
         if [[ $line =~ "Running task "([0-9]+)" of "([0-9]+) ]]; then
             current_task=${BASH_REMATCH[1]}
             total_tasks=${BASH_REMATCH[2]}
             show_progress "$current_task" "$total_tasks"
         fi
-        echo "$line" >> "${LOG_FILE}"
+        printf '%s\n' "$line" >> "${LOG_FILE}"
     done
 
     if [ ${PIPESTATUS[0]} -ne 0 ]; then
@@ -366,6 +367,8 @@ build_machine() {
 total_machines=${#SELECTED_MACHINES[@]}
 current_machine=0
 failed_machines=""
+build_results=()
+script_status=0
 script_start_time=$(date +%s)
 
 for machine_name in "${SELECTED_MACHINES[@]}"; do
@@ -374,8 +377,11 @@ for machine_name in "${SELECTED_MACHINES[@]}"; do
     echo "${SEPARATOR}" >> "${LOG_FILE}"
 
     if build_machine "${machine_name}"; then
+        build_results+=("${machine_name}: PASS")
         log "INFO" "Successfully processed ${RED}${machine_name}${NC}"
     else
+        build_results+=("${machine_name}: FAIL")
+        script_status=1
         failed_machines="${failed_machines} ${machine_name}"
         log "WARNING" "Failed to process ${RED}${machine_name}${NC}"
     fi
@@ -390,6 +396,9 @@ formatted_total_duration=$(format_duration $total_duration)
 
 log "INFO" "Build process completed"
 log "INFO" "Total build time: ${formatted_total_duration}"
+for result in "${build_results[@]}"; do
+    log "INFO" "Build result: ${result}"
+done
 if [ -n "${failed_machines}" ]; then
     log "WARNING" "Failed builds:${failed_machines}"
 else
@@ -398,10 +407,13 @@ fi
 
 if [ -z "${failed_machines}" ]; then
     log "INFO" "Starting image copy phase"
-    copy_images
+    if ! copy_images; then
+        script_status=1
+    fi
 else
     log "WARNING" "Skipping image copy phase due to build failures"
 fi
 
 echo "${SEPARATOR}" >> "${LOG_FILE}"
 log "INFO" "Log file location: ${LOG_FILE}"
+exit "${script_status}"
