@@ -5,7 +5,7 @@ LICENSE = "BSD-3-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=543b6fe90ec5901a683320a36390c65f"
 
 DEPENDS += " avahi boost readline "
-RDEPENDS_${PN} += " libavahi-client readline "
+RDEPENDS:${PN} += " libavahi-client readline "
 
 TARGET_CFLAGS += " -Wno-error "
 

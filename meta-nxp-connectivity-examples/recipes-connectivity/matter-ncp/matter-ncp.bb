@@ -18,7 +18,7 @@ TARGET_CC_ARCH += "${LDFLAGS}"
 DEPENDS += " gn-native ninja-native avahi dbus-glib-native pkgconfig-native boost python3-pip-native python3-packaging python3-click libusb glib-2.0 "
 
 inherit pkgconfig
-RDEPENDS_${PN} += " libavahi-client boost boost-dev boost-staticdev libusb "
+RDEPENDS:${PN} += " libavahi-client libusb1 "
 FILES:${PN} += "usr/share"
 
 INSANE_SKIP:${PN} += "dev-so debug-deps strip buildpaths"
@@ -160,6 +160,3 @@ do_install() {
     install ${S}/examples/all-clusters-app/nxp/linux_ncp/out/aarch64_spi/chip-all-clusters-app ${D}${bindir}/chip-all-clusters-app-ncp-spi
     install ${S}/examples/all-clusters-app/nxp/linux_ncp/out/aarch64_sdio/chip-all-clusters-app ${D}${bindir}/chip-all-clusters-app-ncp-sdio
 }
-
-INSANE_SKIP_${PN} = "ldflags"
-

@@ -17,7 +17,7 @@ python () {
 }
 
 DEPENDS += " avahi boost readline "
-RDEPENDS_${PN} += " libavahi-client readline "
+RDEPENDS:${PN} += " libavahi-client readline "
 
 TARGET_CFLAGS += " -Wno-error "
 

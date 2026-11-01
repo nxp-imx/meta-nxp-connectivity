@@ -39,7 +39,7 @@ addtask checkout_submodules after do_unpack before do_patch
 
 TARGET_CC_ARCH += "${LDFLAGS}"
 DEPENDS += " gn-native ninja-native avahi dbus-glib-native pkgconfig-native boost python3-pip-native python3-packaging-native python3-click-native openssl  matter-idl-native python3-jinja2-native python3-lark-native python3-setuptools-native python3-python-path-native protobuf-native python3-protobuf-native "
-RDEPENDS_${PN} += " libavahi-client boost boost-dev boost-staticdev openssl "
+RDEPENDS:${PN} += " libavahi-client openssl "
 FILES:${PN} += "usr/share"
 
 INSANE_SKIP:${PN} += "dev-so debug-deps strip"
@@ -149,5 +149,3 @@ do_install() {
     install -d -m 755 ${D}/usr/share/chip-tool-web/
     cp -r "${S}/examples/chip-tool/webui-2_0/frontend2" "${D}/usr/share/chip-tool-web/"
 }
-
-INSANE_SKIP_${PN} = "ldflags"
