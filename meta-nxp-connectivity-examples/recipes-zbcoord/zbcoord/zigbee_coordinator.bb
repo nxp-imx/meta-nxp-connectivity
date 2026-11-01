@@ -19,11 +19,19 @@ python() {
 }
 
 inherit cmake
+OECMAKE_SOURCEPATH = "${S}/examples/zigbee_coordinator/build_linux"
+EXTRA_OECMAKE += "-DMACHINE_TYPE=imx8 -DCONFIG_MBEDTLS_SOURCE=GIT -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DFETCHCONTENT_FULLY_DISCONNECTED=OFF"
+CFLAGS:append = " -Dbool=bool"
 
 DEPENDS += " mbedtls "
 RDEPENDS:${PN} += " mbedtls "
 
-do_configure() {
+do_configure:prepend() {
+    # Remove the in-source cache left by the previous recipe's cmake ./ build.
+    rm -f ${OECMAKE_SOURCEPATH}/CMakeCache.txt
+    rm -rf ${OECMAKE_SOURCEPATH}/CMakeFiles
+    rm -f ${S}/platform/NCP_HOST/third_party/mbedtls/mbedtls_local-subbuild/CMakeCache.txt
+    rm -rf ${S}/platform/NCP_HOST/third_party/mbedtls/mbedtls_local-subbuild/CMakeFiles
     local http_proxy="${MY_HTTP_PROXY}"
     local https_proxy="${MY_HTTPS_PROXY}"
 
@@ -33,22 +41,14 @@ do_configure() {
     if [ -n "$https_proxy" ]; then
         export https_proxy
     fi
-    cd ${S}/examples/zigbee_coordinator/build_linux
-    # GCC15 Compatibility with CMake < 3.5 has been removed from CMake.
-    cmake ./ -DMACHINE_TYPE=imx8 -DCONFIG_MBEDTLS_SOURCE=GIT -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_C_FLAGS="-Dbool=bool"
 }
 
 INSANE_SKIP:${PN}-dbg += "buildpaths"
 INSANE_SKIP:${PN} += "buildpaths"
 
-do_compile() {
-    cd ${S}/examples/zigbee_coordinator/build_linux
-    oe_runmake
-}
-
 do_install() {
-    install -d ${D}/usr/bin
-    install -m 0755 ${S}/examples/zigbee_coordinator/build_linux/zb_coord_linux ${D}/usr/bin/
+    install -d ${D}${bindir}
+    install -m 0755 ${B}/zb_coord_linux ${D}${bindir}/
 }
 
-FILES_${PN} += "/usr/bin/zb_coord_linux"
+FILES:${PN} += "${bindir}/zb_coord_linux"
