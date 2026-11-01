@@ -13,6 +13,6 @@ inherit setuptools3
 S = "${UNPACKDIR}/matter-idl-1.0/scripts/py_matter_idl"
 
 RDEPENDS:${PN} += " \
-    python3-click-native \
-    python3-coloredlogs-native \
+    python3-click \
+    python3-coloredlogs \
 "
