@@ -25,8 +25,8 @@ inherit cmake
 
 do_install() {
     install -d -m 755 ${D}${bindir}
-    install ${WORKPATH}/../build/src/posix/ot-daemon ${D}${bindir}
-    install ${WORKPATH}/../build/src/posix/ot-ctl ${D}${bindir}/ot-client-ctl
+    install -m 0755 ${B}/src/posix/ot-daemon ${D}${bindir}
+    install -m 0755 ${B}/src/posix/ot-ctl ${D}${bindir}/ot-client-ctl
 }
 
 SRC_URI = "gitsm://github.com/openthread/openthread.git;branch=main;protocol=https"
