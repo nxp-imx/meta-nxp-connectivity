@@ -22,7 +22,6 @@ include iw612_otbr_src_rev_opts_patches.inc
 SRC_URI += "file://0002-copy-prebuilt-frontend-files-instead-of-build.patch"
 
 CXXFLAGS:append = " -Wno-error=attributes -Wno-overloaded-virtual"
-EXTRA_OECMAKE += " -DOTBR_WEB=ON "
 BIN_NAME_PATTERN = "-iwxxx"
 
 INSANE_SKIP:${PN} += "buildpaths"
