@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Copyright 2026 NXP
+ */
+
+/* Supported for chipsets:
+ - IW61x
+ Chip support list end */
+
+
+#include "imx93-11x11-frdm.dts"
+
+/* Add GPIO naming for auto-detection */
+&lpi2c2 {
+	pcal5424: gpio@22 {
+		gpio-line-names = "", "", "", "", "", "", "", "", "", "", "IWxxx_NB_SPI_INT";
+	};
+};
+
+&lpi2c1 {
+	pcal6408: gpio@20 {
+		gpio-line-names = "", "IWxxx_NB_IND_RST_15_4";
+	};
+};
+
+/* Add spidev label for script to locate correct spidev device via sysfs */
+&lpspi3 {
+	spidev0: spi@0 {
+		label="IWxxx_SPIDEV";
+	};
+};
