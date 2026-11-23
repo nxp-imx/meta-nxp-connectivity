@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: Copyright 2026 NXP
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# MCXW72 BLE + OpenThread RCP over one UART (installed as /etc/default/mcxw72).
+# Read by mcxw72-backbone, mcxw72-muxd, mcxw72-btattach, mcxw72-otbr and
+# mcxw72-thread.
+
+# Ethernet backbone (mcxw72-backbone, OTBR_BACKBONE_IF=auto): interfaces
+# tried in order, IPv4 wait in seconds per interface with a cable, and
+# ETH_DHCP=yes to start udhcpc if the system gives no address.
+ETH_IFS="eth0 eth1"
+ETH_WAIT=10
+ETH_DHCP=no
+
+# Wi-Fi backbone (used when no Ethernet cable is plugged): interface, moal
+# module parameters, wpa_supplicant configuration, IPv4 wait in seconds.
+WIFI_IF=mlan0
+WIFI_MOD_PARA=/lib/firmware/nxp/wifi_mod_para_IWxxx.conf
+WPA_CONF=/etc/mcxw72/wpa_supplicant.conf
+WIFI_WAIT=30
+# Wi-Fi power save: "off" (default) avoids about 330 ms of latency per
+# BDX block during a Matter OTA transfer, "on" saves power.
+WIFI_POWER_SAVE=off
+
+# Mux UART to the MCXW72 and its baud rate (the firmware runs at 921600).
+MCXW72_UART=/dev/ttyLP4
+MCXW72_BAUD=921600
+
+# Extra muxd options. muxd defaults to profile 0 (STRICT BLE>Thread);
+# profile 3 is COEX-SAFE WRR BLE:Thread 2:1, used for simultaneous BLE and
+# Thread traffic.
+MUXD_OPTS="--sched 3"
+
+# Directory where muxd publishes the PTY links (ble, thread, ready).
+MCXW72_RUN_DIR=/run/mcxw72
+
+# otbr-agent: binary, debug level, Thread interface. OTBR_BACKBONE_IF=auto
+# selects Ethernet if a cable is plugged, Wi-Fi otherwise; set an interface
+# name (eth0, mlan0) to force it.
+OTBR_AGENT=otbr-agent-iwxxx
+OTBR_DEBUG=6
+OTBR_THREAD_IF=wpan0
+OTBR_BACKBONE_IF=auto
+
+# ot-ctl client matching OTBR_AGENT.
+OT_CTL=ot-ctl-iwxxx
+
+# Thread network parameters and persistent dataset.
+THREAD_CONF=/etc/mcxw72/thread.conf
+THREAD_DATASET=/etc/mcxw72/thread-dataset.hex
+THREAD_CONF_SUM=/etc/mcxw72/thread.conf.md5

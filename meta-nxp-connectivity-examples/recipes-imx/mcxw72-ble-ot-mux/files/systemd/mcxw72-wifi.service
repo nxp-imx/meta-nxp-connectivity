@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright 2026 NXP
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Wi-Fi backbone interface for otbr-agent: mlan/moal driver, wpa_supplicant,
+# udhcpc. Started at boot and pulled in by mcxw72.target.
+# Not PartOf=mcxw72.target: "systemctl stop mcxw72.target" (for example
+# before mcxw_isp) keeps the Wi-Fi link, so an SSH session over Wi-Fi is not
+# cut. wpa_supplicant and udhcpc stay in the cgroup of this unit and are
+# stopped with it.
+
+[Unit]
+Description=MCXW72 Wi-Fi backbone (mlan/moal, wpa_supplicant, udhcpc)
+After=network-pre.target systemd-modules-load.service
+Before=network-online.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-/etc/default/mcxw72
+ExecStart=/usr/sbin/mcxw72_wifi_up.sh
+TimeoutStartSec=90
+
+[Install]
+WantedBy=multi-user.target

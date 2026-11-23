@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright 2026 NXP
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# OpenThread border router agent on the Spinel PTY published by muxd.
+# Starts after mcxw72-backbone: the backbone interface must have its IPv4
+# address, otherwise mDNS fails on it. The interface is read from
+# /run/mcxw72-backbone (BACKBONE=<ifname>); if mcxw72-backbone failed, a fixed
+# OTBR_BACKBONE_IF is used, or WIFI_IF when OTBR_BACKBONE_IF is auto.
+
+[Unit]
+Description=MCXW72 OpenThread border router agent
+PartOf=mcxw72.target
+BindsTo=mcxw72-muxd.service
+Wants=mcxw72-backbone.service
+After=mcxw72-muxd.service mcxw72-backbone.service network.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/default/mcxw72
+ExecStart=/bin/sh -c 'BACKBONE=; [ -r /run/mcxw72-backbone ] && . /run/mcxw72-backbone; if [ -z "$BACKBONE" ]; then BACKBONE=$OTBR_BACKBONE_IF; [ "$BACKBONE" = auto ] && BACKBONE=$WIFI_IF; fi; exec "$OTBR_AGENT" -d "$OTBR_DEBUG" -I "$OTBR_THREAD_IF" -B "$BACKBONE" "spinel+hdlc+uart://$MCXW72_RUN_DIR/thread?uart-baudrate=$MCXW72_BAUD" "trel://$BACKBONE"'
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=mcxw72.target

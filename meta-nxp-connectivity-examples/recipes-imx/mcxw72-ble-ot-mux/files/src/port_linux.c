@@ -69,7 +69,7 @@ void uart_mux_port_timestamp(char *buf, size_t n)
 	}
 	localtime_r(&rt.tv_sec, &tmv);
 	strftime(tbuf, sizeof(tbuf), "%Y-%m-%d %H:%M:%S", &tmv);
-	snprintf(buf, n, "[%s.%03ld] ", tbuf, rt.tv_nsec / 1000000L);
+	snprintf(buf, n, "[%.19s.%03d] ", tbuf, (int)(rt.tv_nsec / 1000000L));
 }
 
 static void logv(const char *fmt, ...)
@@ -637,7 +637,7 @@ static int egress_pending(void)
 {
 	int total = 0;
 
-	for (int id = UART_MUX_CH_MIN; id <= UART_MUX_CH_MAX; id++) {
+	for (int id = UART_MUX_CH_MIN; id <= (int)UART_MUX_CH_MAX; id++) {
 		struct mux_channel *c = &g_port.ch[id];
 
 		if (c->used) {
@@ -666,7 +666,7 @@ static uint8_t mux_sched_pick_next(void)
 		uint8_t first = 0;
 		uint8_t lower_pending = 0;
 
-		for (int i = 0; i < MUX_SCHED_MAX_CH; i++) {
+		for (int i = 0; i < (int)MUX_SCHED_MAX_CH; i++) {
 			uint8_t id = pol->prio_order[i];
 
 			if (id == 0) {
@@ -697,7 +697,7 @@ static uint8_t mux_sched_pick_next(void)
 
 	/* WRR: keep serving the current channel until its per-round budget is
 	 * spent, then advance to the next weighted channel with data. */
-	for (int scan = 0; scan < MUX_SCHED_MAX_CH; scan++) {
+	for (int scan = 0; scan < (int)MUX_SCHED_MAX_CH; scan++) {
 		if (g_port.wrr_ch >= UART_MUX_CH_MIN &&
 		    g_port.wrr_ch <= UART_MUX_CH_MAX && g_port.wrr_left > 0) {
 			struct mux_channel *c = channel_lookup(g_port.wrr_ch);
@@ -708,7 +708,7 @@ static uint8_t mux_sched_pick_next(void)
 		}
 		/* Advance to the next channel that has weight and data. */
 		g_port.wrr_left = 0;
-		for (int step = 0; step < MUX_SCHED_MAX_CH; step++) {
+		for (int step = 0; step < (int)MUX_SCHED_MAX_CH; step++) {
 			uint16_t next = g_port.wrr_ch + 1;
 
 			if (next < UART_MUX_CH_MIN || next > UART_MUX_CH_MAX) {
@@ -993,7 +993,7 @@ void uart_mux_port_sched_dump_stats(void)
 		tbuf, rt.tv_nsec / 1000000L,
 		(long long)rt.tv_sec, rt.tv_nsec / 1000000L);
 
-	for (int id = UART_MUX_CH_MIN; id <= UART_MUX_CH_MAX; id++) {
+	for (int id = UART_MUX_CH_MIN; id <= (int)UART_MUX_CH_MAX; id++) {
 
 		struct mux_channel *c = &g_port.ch[id];
 
@@ -1059,7 +1059,7 @@ int uart_mux_port_run(void)
 		pfd_ch[nfds] = NULL;
 		nfds++;
 
-		for (int id = UART_MUX_CH_MIN; id <= UART_MUX_CH_MAX; id++) {
+		for (int id = UART_MUX_CH_MIN; id <= (int)UART_MUX_CH_MAX; id++) {
 			struct mux_channel *c = &g_port.ch[id];
 
 			if (!c->used) {
@@ -1147,7 +1147,7 @@ void uart_mux_port_cleanup(void)
 		close(g_port.uart_fd);
 		g_port.uart_fd = -1;
 	}
-	for (int id = UART_MUX_CH_MIN; id <= UART_MUX_CH_MAX; id++) {
+	for (int id = UART_MUX_CH_MIN; id <= (int)UART_MUX_CH_MAX; id++) {
 		struct mux_channel *c = &g_port.ch[id];
 
 		if (c->used && c->pty_fd > 0) {

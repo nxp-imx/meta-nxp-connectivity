@@ -7,43 +7,53 @@
  * SINGLE LPUART5 link. On the Linux host the 'muxd' userspace daemon demuxes
  * the two channels into PTYs (BlueZ btattach + ot-daemon).
  *
- * 5-WIRE link with HW flow control: TX, RX, RTS, CTS, GND.
- *   MCXW72 side = LPUART1 (RTS/CTS only exist on PTB5/PTB4 on MCXW727C).
+ * 6-WIRE link + GND: TX, RX, RTS, CTS (mux, HW flow control) plus
+ * BOOT_CONFIG and RESET_b (firmware update through the MCXW72 ROM ISP with
+ * rblhost, OTA option 1).
+ *   MCXW72 side = LPUART1 on PTC2/PTC3 (ROM ISP pins) + PTB5/PTB4 (RTS/CTS).
  *
  * KEY DIFFERENCE vs the stock imx93-11x11-frdm.dts:
  *   - The stock board routes LPUART5 on the DAP pads (DAP_TDO/TDI/TMS_SWDIO/
  *     TCLK_SWCLK) toward the on-board MAYA-W276 (IW612) radio module -> NOT
  *     accessible on any header.
- *   - Here LPUART5 is REMAPPED to GPIO_IO00 / GPIO_IO01, which are brought out
- *     on the P11 EXPI connector at pins P11-27 / P11-28 (per UM12181 Table 21).
+ *   - Here LPUART5 is REMAPPED to GPIO_IO00..IO03, which are brought out
+ *     on the P11 EXPI connector (per UM12181 Table 21).
  *   - The bluetooth child node (nxp,88w8987-bt) is removed so the kernel does
  *     NOT bind btnxpuart; /dev/ttyLP4 becomes a plain raw UART for raw HCI.
+ *   - GPIO_IO05 / GPIO_IO06 are muxed as GPIO for BOOT_CONFIG / RESET_b.
+ *     They are left unclaimed by the kernel and driven from user space by
+ *     mcxw_isp through the GPIO character device.
  *
- * Physical wiring (cross-connect):
- *   i.MX93 LPUART5_TX    (P11-27, GPIO_IO00) --> MCXW72 LPUART1_RX    PTB3 (J6 MOSI)
- *   i.MX93 LPUART5_RX    (P11-28, GPIO_IO01) <-- MCXW72 LPUART1_TX    PTB2 (J6 SCK)
+ * Physical wiring (cross-connect), FRDM-MCXW72 JP6 shorted (MCU-Link VCOM off):
+ *   i.MX93 LPUART5_TX    (P11-27, GPIO_IO00) --> MCXW72 LPUART1_RX    PTC2 (J4-1)
+ *   i.MX93 LPUART5_RX    (P11-28, GPIO_IO01) <-- MCXW72 LPUART1_TX    PTC3 (J4-2)
  *   i.MX93 LPUART5_CTS_B (P11-3,  GPIO_IO02) <-- MCXW72 LPUART1_RTS_b PTB5 (J5 SCL)
  *   i.MX93 LPUART5_RTS_B (P11-5,  GPIO_IO03) --> MCXW72 LPUART1_CTS_b PTB4 (J5 SDA)
- *   Common GND between the two boards.
+ *   i.MX93 GPIO2_IO05    (P11-29, GPIO_IO05) --> MCXW72 BOOT_CONFIG   PTA4 (J4-3)
+ *   i.MX93 GPIO2_IO06    (P11-31, GPIO_IO06) --> MCXW72 RESET_b       PTD0 (J3-3)
+ *   GND (P11-30) <-> GND (FRDM-MCXW72 J3 GND).
  *
  * Port settings: 921600 8N1, RTS/CTS (muxd opens the port with CRTSCTS).
+ * ROM ISP: 115200 8N1, no flow control (mcxw_isp + rblhost).
  * Resulting device node: /dev/ttyLP4 (alias serial4 = &lpuart5).
  */
 
 #include "imx93-11x11-frdm.dts"
 
 / {
-	model = "NXP FRDM-IMX93 + FRDM-MCXW72 (BLE-HCI + Thread-RCP over single LPUART5, RTS/CTS)";
+	model = "NXP FRDM-IMX93 + FRDM-MCXW72 (BLE-HCI + Thread-RCP over single LPUART5, RTS/CTS, ISP)";
 };
 
 /*
- * Remap LPUART5 onto GPIO_IO00/GPIO_IO01 (P11-27/P11-28) and make it a plain UART.
+ * Remap LPUART5 onto GPIO_IO00..IO03 and make it a plain UART.
  * The re-declared &lpuart5 overrides the stock node; /delete-node/ removes the
  * combo bluetooth child; /delete-property/ drops the 88W8987 combo enable line.
+ * The MCXW72 ISP control pads are muxed through the same consumer so that
+ * they are configured as GPIO when lpuart5 probes.
  */
 &lpuart5 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&pinctrl_uart5_frdm_mcxw72>;   /* GPIO_IO00..IO03, not the DAP pads */
+	pinctrl-0 = <&pinctrl_uart5_frdm_mcxw72>, <&pinctrl_mcxw72_isp>;
 	uart-has-rtscts;                            /* HW flow control RTS/CTS */
 	/delete-property/ pinctrl-assert-gpios;     /* was the 88W8987 combo enable */
 	status = "okay";
@@ -52,13 +62,21 @@
 };
 
 &iomuxc {
-	/* LPUART5 TX/RX/CTS/RTS on GPIO_IO00..IO03 (5-wire with GND, HW flow control). */
+	/* LPUART5 TX/RX/CTS/RTS on GPIO_IO00..IO03 (HW flow control). */
 	pinctrl_uart5_frdm_mcxw72: uart5frdmmcxw72grp {
 		fsl,pins = <
-			MX93_PAD_GPIO_IO00__LPUART5_TX     0x31e   /* P11-27 -> MCXW72 PTB3 RX  (J6 MOSI) */
-			MX93_PAD_GPIO_IO01__LPUART5_RX     0x31e   /* P11-28 <- MCXW72 PTB2 TX  (J6 SCK)  */
-			MX93_PAD_GPIO_IO02__LPUART5_CTS_B  0x31e   /* P11-3  <- MCXW72 PTB5 RTS (J5 SCL)  */
-			MX93_PAD_GPIO_IO03__LPUART5_RTS_B  0x31e   /* P11-5  -> MCXW72 PTB4 CTS (J5 SDA)  */
+			MX93_PAD_GPIO_IO00__LPUART5_TX     0x31e   /* P11-27 -> MCXW72 PTC2 RX  (J4-1)   */
+			MX93_PAD_GPIO_IO01__LPUART5_RX     0x31e   /* P11-28 <- MCXW72 PTC3 TX  (J4-2)   */
+			MX93_PAD_GPIO_IO02__LPUART5_CTS_B  0x31e   /* P11-3  <- MCXW72 PTB5 RTS (J5 SCL) */
+			MX93_PAD_GPIO_IO03__LPUART5_RTS_B  0x31e   /* P11-5  -> MCXW72 PTB4 CTS (J5 SDA) */
+		>;
+	};
+
+	/* MCXW72 ROM ISP control (OTA option 1), driven by mcxw_isp. */
+	pinctrl_mcxw72_isp: mcxw72ispgrp {
+		fsl,pins = <
+			MX93_PAD_GPIO_IO05__GPIO2_IO05     0x31e   /* P11-29 -> MCXW72 PTA4 BOOT_CONFIG (J4-3) */
+			MX93_PAD_GPIO_IO06__GPIO2_IO06     0x31e   /* P11-31 -> MCXW72 PTD0 RESET_b     (J3-3) */
 		>;
 	};
 };

@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Copyright 2026 NXP
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Attach the BLE HCI PTY published by muxd to BlueZ (hci0).
+
+[Unit]
+Description=MCXW72 BLE HCI attach (btattach)
+PartOf=mcxw72.target
+BindsTo=mcxw72-muxd.service
+After=mcxw72-muxd.service bluetooth.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/default/mcxw72
+ExecStart=/bin/sh -c 'exec /usr/bin/btattach -B "$MCXW72_RUN_DIR/ble" -P h4'
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=mcxw72.target

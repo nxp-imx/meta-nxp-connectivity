@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Copyright 2026 NXP
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# MCXW72 BLE + Thread stack: muxd, btattach, otbr-agent, Thread bring-up.
+# systemctl start|stop|restart mcxw72.target acts on all of them.
+# mcxw72-backbone (Ethernet or Wi-Fi) is started with the target but not
+# stopped with it.
+
+[Unit]
+Description=MCXW72 BLE + OpenThread RCP stack
+Wants=mcxw72-backbone.service mcxw72-muxd.service mcxw72-btattach.service mcxw72-otbr.service mcxw72-thread.service
+After=network.target bluetooth.service mcxw72-backbone.service
+
+[Install]
+WantedBy=multi-user.target

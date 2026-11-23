@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: Copyright 2026 NXP
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Backbone interface for otbr-agent: Ethernet if a cable is plugged and has an
+# IPv4 address, otherwise Wi-Fi (mlan/moal, wpa_supplicant, udhcpc). The
+# selected interface is written to /run/mcxw72-backbone.
+# Not PartOf=mcxw72.target: "systemctl stop mcxw72.target" (for example
+# before mcxw_isp) keeps the network link, so an SSH session is not cut.
+# wpa_supplicant and udhcpc stay in the cgroup of this unit and are stopped
+# with it.
+
+[Unit]
+Description=MCXW72 otbr-agent backbone (Ethernet or Wi-Fi)
+After=network-pre.target systemd-modules-load.service systemd-networkd.service
+Before=network-online.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-/etc/default/mcxw72
+ExecStart=/usr/sbin/mcxw72_backbone_up.sh
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

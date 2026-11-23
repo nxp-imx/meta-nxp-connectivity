@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright 2026 NXP
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# muxd: splits the MCXW72 UART into a BLE HCI PTY and a Spinel PTY,
+# published as $MCXW72_RUN_DIR/ble and $MCXW72_RUN_DIR/thread.
+# Exit code 3 (firmware/host version mismatch or no answer) is not retried.
+
+[Unit]
+Description=MCXW72 BLE/Thread UART multiplexer (muxd)
+PartOf=mcxw72.target
+After=dev-ttyLP4.device
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/default/mcxw72
+RuntimeDirectory=mcxw72
+RuntimeDirectoryMode=0755
+ExecStart=/bin/sh -c 'exec /usr/sbin/muxd --uart "$MCXW72_UART" --baud "$MCXW72_BAUD" $MUXD_OPTS --link-dir "$MCXW72_RUN_DIR"'
+ExecStartPost=/bin/sh -c 'i=0; while [ ! -e "$MCXW72_RUN_DIR/ready" ]; do i=$((i + 1)); [ "$i" -gt 100 ] && exit 1; sleep 0.1; done'
+Restart=on-failure
+RestartSec=2
+RestartPreventExitStatus=3
+
+[Install]
+WantedBy=mcxw72.target

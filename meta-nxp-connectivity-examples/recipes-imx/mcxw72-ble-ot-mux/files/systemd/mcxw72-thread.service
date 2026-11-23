@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: Copyright 2026 NXP
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Bring the Thread network up on otbr-agent from /etc/mcxw72/thread.conf
+# (factoryreset, dataset, ifconfig up, thread start).
+
+[Unit]
+Description=MCXW72 Thread network bring-up
+PartOf=mcxw72.target
+BindsTo=mcxw72-otbr.service
+After=mcxw72-otbr.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/default/mcxw72
+ExecStart=/usr/sbin/mcxw72_thread_up.sh
+TimeoutStartSec=150
+
+[Install]
+WantedBy=mcxw72.target

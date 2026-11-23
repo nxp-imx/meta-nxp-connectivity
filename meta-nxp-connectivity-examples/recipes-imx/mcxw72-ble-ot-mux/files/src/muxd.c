@@ -25,12 +25,13 @@
  * live in port_linux.c. This file contains ZERO OS primitives beyond argv
  * parsing and signal handling.
  *
- * Build:  see Makefile (compiles src/muxd.c + src/port_linux.c + src/shared/*).
+ * Build:  see Makefile (compiles src/muxd.c, src/port_linux.c and the src/shared/ sources).
  * Usage:  ./muxd --uart /dev/ttyLP4 --baud 921600 [--no-flow] [-v]
  *         ./muxd --replay <hexfile> [--out <base>] [-v]
  */
 
 #define _GNU_SOURCE
+#include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
@@ -44,8 +45,73 @@
 #include "uart_mux_int.h"
 #include "hci_bridge.h"
 #include "spinel_bridge.h"
+#include "version_check.h"
+
+/* MCXW72 version query: tries and per-try timeout. */
+#define VERSION_TRIES      3
+#define VERSION_TIMEOUT_MS 1000L
+#define EXIT_VERSION       3
 
 static int g_verbose;
+
+/* -----------------------------------------------------------------------
+ * Stable PTY paths (--link-dir). The PTY slave names (/dev/pts/N) change
+ * from one start to the next; with --link-dir DIR muxd publishes them as
+ * DIR/ble and DIR/thread, then creates DIR/ready once both links exist, so
+ * btattach, otbr-agent and systemd units can use fixed paths. The links and
+ * the ready file are removed when muxd stops.
+ * ----------------------------------------------------------------------- */
+static const char *g_link_dir;
+
+static void link_path(char *buf, size_t len, const char *name)
+{
+	snprintf(buf, len, "%s/%s", g_link_dir, name);
+}
+
+static int link_publish(const char *name, const char *target)
+{
+	char path[256];
+
+	link_path(path, sizeof(path), name);
+	if (unlink(path) != 0 && errno != ENOENT) {
+		perror(path);
+		return -1;
+	}
+	if (symlink(target, path) != 0) {
+		perror(path);
+		return -1;
+	}
+	return 0;
+}
+
+static int link_ready(void)
+{
+	char path[256];
+	int fd;
+
+	link_path(path, sizeof(path), "ready");
+	fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	if (fd < 0) {
+		perror(path);
+		return -1;
+	}
+	close(fd);
+	return 0;
+}
+
+static void link_cleanup(void)
+{
+	static const char *const names[] = {"ready", "ble", "thread"};
+	char path[256];
+
+	if (g_link_dir == NULL) {
+		return;
+	}
+	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+		link_path(path, sizeof(path), names[i]);
+		(void)unlink(path);
+	}
+}
 
 /* -----------------------------------------------------------------------
  * Bridge instances. One HCI (HOST role) and one Spinel bridge, both fed by
@@ -361,7 +427,12 @@ static void usage(const char *p)
 		"  --quota N         override STRICT anti-starvation quota (0 = pure strict)\n"
 		"  --replay <file>   offline: decode a hex dump of the UART RX stream\n"
 		"  --out <base>      replay output base name (default 'replay')\n"
-		"  -v                verbose\n", p, p);
+		"  --link-dir DIR    publish the PTYs as DIR/ble and DIR/thread, then\n"
+		"                    create DIR/ready (fixed paths for btattach/otbr-agent)\n"
+		"  -v                verbose\n"
+		"  --version         print the release version and exit\n"
+		"muxd %s refuses to start when the MCXW72 application version differs.\n",
+		p, p, APP_VERSION);
 
 }
 
@@ -391,10 +462,15 @@ int main(int argc, char **argv)
 			replay_path = argv[++i];
 		} else if (!strcmp(argv[i], "--out") && i + 1 < argc) {
 			out_base = argv[++i];
+		} else if (!strcmp(argv[i], "--link-dir") && i + 1 < argc) {
+			g_link_dir = argv[++i];
 		} else if (!strcmp(argv[i], "--no-flow")) {
 			flow = 0;
 		} else if (!strcmp(argv[i], "-v")) {
 			g_verbose = 1;
+		} else if (!strcmp(argv[i], "--version")) {
+			printf("%s\n", APP_VERSION);
+			return 0;
 		} else {
 			usage(argv[0]);
 			return 2;
@@ -423,6 +499,54 @@ int main(int argc, char **argv)
 
 
 	uart_mux_port_set_verbose(g_verbose);
+
+	fprintf(stderr, "[muxd] version %s\n", APP_VERSION);
+
+	/*
+	 * The MCXW72 application and muxd must carry the same release version.
+	 * Query it on the CONTROL channel before any PTY is created.
+	 */
+	{
+		char fw_ver[64];
+		int fw_status = -1;
+
+		if (version_query(uart_path, baud, flow, fw_ver, sizeof(fw_ver), &fw_status,
+				  VERSION_TRIES, VERSION_TIMEOUT_MS) != 0) {
+			fprintf(stderr,
+				"[muxd] ERROR: no version answer from the MCXW72 on %s "
+				"(host %s). Flash the matching MCXW72 firmware.\n",
+				uart_path, APP_VERSION);
+			return EXIT_VERSION;
+		}
+		if (strcmp(fw_ver, APP_VERSION) != 0) {
+			fprintf(stderr,
+				"[muxd] ERROR: version mismatch: host %s, MCXW72 %s. "
+				"muxd does not start.\n", APP_VERSION, fw_ver);
+			return EXIT_VERSION;
+		}
+		if (fw_status != VERSION_FW_MATCH) {
+			/* Both sides compare the same strings: this is not expected. */
+			fprintf(stderr,
+				"[muxd] WARNING: MCXW72 reports comparison status %d "
+				"for host %s\n", fw_status, APP_VERSION);
+		}
+		fprintf(stderr, "[muxd] MCXW72 version %s matches\n", fw_ver);
+	}
+
+	/* NBU firmware version, informative only: never blocks the start. */
+	{
+		char nbu_ver[192];
+		int nrc = nbu_version_query(uart_path, baud, flow, nbu_ver, sizeof(nbu_ver), 1,
+					    VERSION_TIMEOUT_MS);
+
+		if (nrc == 0) {
+			fprintf(stderr, "[muxd] MCXW72 NBU %s\n", nbu_ver);
+		} else if (nrc > 0) {
+			fprintf(stderr, "[muxd] MCXW72 NBU unknown (%s)\n", nbu_ver);
+		} else {
+			fprintf(stderr, "[muxd] MCXW72 NBU unknown (no answer)\n");
+		}
+	}
 
 	/* Open the physical UART and bind the shared core (port_linux.c). */
 	if (uart_mux_port_init(uart_path, baud, flow) != 0) {
@@ -469,6 +593,18 @@ int main(int argc, char **argv)
 
 	fprintf(stderr, "[muxd] BLE/HCI PTY -> %s\n", ble_name);
 	fprintf(stderr, "[muxd] THREAD  PTY -> %s\n", thr_name);
+
+	if (g_link_dir != NULL) {
+		if (link_publish("ble", ble_name) != 0 ||
+		    link_publish("thread", thr_name) != 0 ||
+		    link_ready() != 0) {
+			link_cleanup();
+			uart_mux_port_cleanup();
+			return 1;
+		}
+		fprintf(stderr, "[muxd] links: %s/ble %s/thread %s/ready\n",
+			g_link_dir, g_link_dir, g_link_dir);
+	}
 	fprintf(stderr,
 		"[muxd] ready.\n"
 		"  BlueZ     : btattach -B %s -P h4 &\n"
@@ -478,6 +614,7 @@ int main(int argc, char **argv)
 	uart_mux_port_run();
 
 	fprintf(stderr, "\n[muxd] stopping.\n");
+	link_cleanup();
 	uart_mux_port_cleanup();
 	return 0;
 }
