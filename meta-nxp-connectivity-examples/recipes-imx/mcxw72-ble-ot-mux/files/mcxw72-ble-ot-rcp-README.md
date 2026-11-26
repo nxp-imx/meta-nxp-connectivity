@@ -501,21 +501,21 @@ The PRC release was evaluated using the following QA test scenarios.
 
 | Test | Result |
 |---|---|
-| Same version on host and MCXW72: `muxd` starts | |
-| Different version on the MCXW72: `muxd` exits with code 3 | |
+| Same version on host and MCXW72: `muxd` starts | Test Pass|
+| Different version on the MCXW72: `muxd` exits with code 3 | Test Pass|
 
 ### systemd Services and Thread Network
 
 | Test | Result |
 |---|---|
-| After boot, `mcxw72.target` active, `hci0` UP, Thread attached | |
-| After `systemctl restart mcxw72.target` or reboot, same Thread network | |
+| After boot, `mcxw72.target` active, `hci0` UP, Thread attached | Test Pass (Needed to provide permission to files)|
+| After `systemctl restart mcxw72.target` or reboot, same Thread network | Test Pass|
 
 ### Matter Commissioning
 
 | Test | Result |
 |---|---|
-| Commissioning success rate | |
+| Commissioning success rate | Test Pass 100% on 250 iterations , Avg Commissioning Time - 12-15 secs|
 
 ### Matter Controller Operation
 
@@ -523,38 +523,41 @@ After successful commissioning:
 
 | Test | Result |
 |---|---|
-| Device remains in the Matter fabric | |
-| Read and write operations | |
-| Fast and large attribute reads | |
+| Device remains in the Matter fabric | Test Pass with 24 Hrs Test|
+| Read and write operations | Test Pass|
+| Fast and large attribute reads | Test Pass|
 
 ### BLE and Thread Coexistence Stress
 
 BLE and Thread share the MCXW72 radio. The first scenario is the main one;
-the BLE scans are references. The pass criterion is the same for
-every scenario: no RCP failure reported by `otbr-agent`, no stuck RCP, and
-the device stays reachable after the load stops. Thread packet loss under
-BLE load is recorded but is not a pass criterion: it depends on the radio
+the BLE scans are references.<br>
+The pass criterion is the same for every scenario:
+- no RCP failure reported by `otbr-agent`
+- no stuck RCP
+- the device stays reachable after the load stops.
+
+Thread packet loss under BLE load is recorded but is not a pass criterion: it depends on the radio
 arbitration in the NBU.
 
 | Test | Result |
 |---|---|
-| BLE commissioning of a new device while commissioned devices exchange Matter commands over Thread | |
-| BLE scan of 20 s during a ping every 100 ms over Thread (reference) | |
-| BLE scan of 20 s during large pings (`ping -s 1000`) over Thread | |
+| BLE commissioning of a new device while commissioned devices exchange Matter commands over Thread | Test Pass|
+| BLE scan of 20 s during a ping every 100 ms over Thread (reference) | Ping Losses observed around 35%|
+| BLE scan of 20 s during large pings (`ping -s 1000`) over Thread | Ping Losses observed around 65%|
 
 ### MCXW72 Firmware Update (ROM ISP)
 
 | Test | Result |
 |---|---|
-| ISP entry with `mcxw_isp --method sw`, `rblhost get-property 1` answers | |
-| ISP entry with `mcxw_isp` (pin), `rblhost get-property 1` answers | |
-| Application boot after `rblhost reset`, BLE, Thread and Matter functional | |
+| ISP entry with `mcxw_isp --method sw`, `rblhost get-property 1` answers | Test Pass|
+| ISP entry with `mcxw_isp` (pin), `rblhost get-property 1` answers | Test Pass|
+| Application boot after `rblhost reset`, BLE, Thread and Matter functional | Test Pass|
 
 ### Matter OTA
 
 | Test | Result |
 |---|---|
-| OTA update of MCXW72 application, NBU and host binaries, BLE and Thread functional | |
+| OTA update of MCXW72 application, NBU and host binaries, BLE and Thread functional | Test Pass Over The Air Transfer within 10-15 secs Update around a minute |
 
 ### Observation
 
