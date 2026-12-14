@@ -102,7 +102,7 @@ You can open the navigation sidebar from the homepage by clicking the navigation
 
 This section provides instructions for using `chip-tool-web2` to commission Matter devices, with a focus on the chip-lighting-app application clusters on i.MX MPU platforms.
 
-Note that chip-tool-web2 complements, rather than replaces, the chip-tool command-line tool. While it provides a GUI for executing commands, certain operations may still require the command-line interface. Users can still use the chip-tool command-line tool if they prefer or must, but `chip-tool-web2` provides an additional option for interacting with Matter devices. The following sections provide a detailed overview of the features currently available in chip-tool-web2.
+Note that chip-tool-web2 complements, rather than replaces, the chip-tool command-line tool. While it provides a GUI for executing commands, certain operations may still require the command-line interface. It is possible to use the chip-tool command-line tool if they prefer or must, but `chip-tool-web2` provides an additional option for interacting with Matter devices. The following sections provide a detailed overview of the features currently available in chip-tool-web2.
 
 An official Matter document explaining how to use the chip-tool as a Matter controller, can be found [here](https://github.com/project-chip/connectedhomeip/blob/master/examples/chip-tool/README.md).
 
@@ -554,7 +554,7 @@ Use the following buttons to read the status of the `energyevse` attribute in th
 
 #### Report Format
 
-The EEVSE read report is output in text format with the following structure:
+The EEVSE read report is the output in text format with the following structure:
 ```
 Report from ${nodealias} ${nodeid}:${endpoint}. Cluster:${cluster}
 ${attribute}:${value}

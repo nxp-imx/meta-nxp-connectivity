@@ -1,11 +1,11 @@
-# Running MATTER-NCP demos on i.MX MPU platforms
+# Run Matter-NCP demos on i.MX MPU platforms
 
 This document describes how to use the MATTER-NCP demos on the i.MX MPU platforms. It shows how to run MATTER-NCP demos on the i.MX MPU platform and how to do wifi-bt commissioning between chip-tool and chip-all-clusters-app-ncp apps.
 
 ## Release version information
 
-To ensure proper functionality, the MATTER‑NCP must be used with the ncp‑device. Therefore, the MATTER‑NCP version released in this cycle is required to match the corresponding SDK release version.
-The SDK release link associated with this MATTER‑NCP version is provided below. You may download the appropriate SDK source code from GitHub and use it to compile the ncp‑device.
+To ensure proper functionality, the Matter‑NCP must be used with the ncp‑device. Therefore, the Matter‑NCP version released in this cycle is required to match the corresponding SDK release version.
+The SDK release link associated with this Matter‑NCP version is provided below. You may download the appropriate SDK source code from GitHub and use it to compile the ncp‑device.
 
 MATTER-NCP RELEASE: 2026Q1
 SDK RELEASE:26.03.00 Preview2
@@ -13,9 +13,8 @@ https://github.com/nxp-mcuxpresso/mcuxsdk-manifests
 
 ## Hardware requirements
 
-- Two i.MX 8M Mini EVK boards (one board acts as the Matter controller, running chip-tool, and the other is the end device, running the chip-all-clusters-app-ncp apps.)
-
-The i.MX 8M Mini EVK, running the chip-all-clusters-app-ncp apps connects with RDRW612 as the connection of ncp-host and ncp-device.
+- Two i.MX 8M Mini EVK boards (one board acts as the Matter controller running chip-tool, and the other acts as the end device running the chip-all-clusters-app-ncp app).
+The i.MX 8M Mini EVK, running the chip-all-clusters-app-ncp app, connects to the RD-RW612 as the NCP host, while the RD-RW612 acts as the NCP device.
 
 - RDRW612 A2 BGA board
 
@@ -102,6 +101,6 @@ Toggle to enable onoff.
 Read onoff status again.
     $ chip-tool onoff read on-off 8888 1.
 
-You can see this log in the chip-tool console log. OnOff reflects the onoff status. The value must be TRUE after enabling OnOff.
+The chip-tool console displays this log. OnOff indicates the on/off status and must be TRUE after it is enabled.
 
     [2025-05-22 14:25:04.603] [1747865814.155617][647:649] CHIP:TOO:   OnOff: TRUE

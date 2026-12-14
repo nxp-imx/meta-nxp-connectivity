@@ -4,16 +4,16 @@
 
 [**Introduction**](#introduction)<br>
 [**IWxxx Dualpan architecture**](#iwxxx-dualpan-architecture)<br>
-[**IWxxx Zigbee Stack and examples**](#iwxxx-zigbee-stack-and-examples)<br>
+[**IWxxx Zigbee stack and examples**](#iwxxx-zigbee-stack-and-examples)<br>
 [**Matter to Zigbee bridge example**](#matter-to-zigbee-bridge-example)<br>
 
 ## Introduction
-The IWxxx NXP chipsets (IW612, IW610) feature highly integrated 2.4/5 GHz dual-band 1x1 Wi-Fi 6, Bluetooth/Bluetooth Low Energy 5.4, and 802.15.4 tri-radio single-chip solution.<br>
+The IWxxx NXP chipsets (IW612, IW610) feature, a highly integrated 2.4/5 GHz dual-band 1x1 Wi-Fi 6, Bluetooth/Bluetooth Low Energy 5.4, and 802.15.4 tri-radio single-chip solution.<br>
 [NXP i.MX meta-nxp-connectivity Yocto layer](https://github.com/nxp-imx/meta-nxp-connectivity/tree/master) provides Yocto recipes to enable Matter, OpenThread, and Zigbee for i.MX MPU.<br>
 The prerequisite is to follow the [instructions](https://github.com/nxp-imx/meta-nxp-connectivity/tree/master?tab=readme-ov-file#How-to-build-the-Yocto-image) to first build the complete **i.MX Matter** image.
 
 The following sections specifically describe how to experiment with Zigbee & Thread Dualpan features using 3-radio IWxxx NXP chipsets, for example, IW612 or IW610.<br>
-The dedicated IWxxx Zigbee Stack and examples are introduced first.<br>
+The dedicated IWxxx Zigbee stack and examples are introduced first.<br>
 The last section details a complete IWxxx Dualpan example on i.MX: Matter to Zigbee Bridge application.<br>
 
 ## IWxxx Dualpan architecture
@@ -24,12 +24,11 @@ Thread and Zigbee i.MX host applications run on top of a SPI multiplexer daemon 
 The zb_mux daemon uses the i.MX SPI kernel device to exchange Spinel messages with IWxxx firmware through SPI bus.<br>
 The zb_mux daemon also creates two Virtual UART devices that both Zigbee and Thread applications use to communicate seamlessly with the IWxxx firmware.<br>
 
-## IWxxx Zigbee Stack and examples
-
-Meta-nxp-connectivity comes with a certified Zigbee Stack for IWxxx chipsets.<br>
+## IWxxx Zigbee stack and examples
+Meta-nxp-connectivity comes with a certified Zigbee stack for IWxxx chipsets.<br>
 It is provided by a single Yocto recipe:<br>
 
-* [zigbee-rcp-sdk](https://github.com/nxp-imx/meta-nxp-connectivity/tree/master/meta-nxp-zigbee-rcp/recipes-zigbee-rcp-sdk): zb_mux daemon, IWxxx Zigbee Stack header files and static libraries, Linux Systemd services and scripts, IWxxx Zigbee Stack Development Guide documentation, and C source code for example applications with CMAKE build files.<br>
+* [zigbee-rcp-sdk](https://github.com/nxp-imx/meta-nxp-connectivity/tree/master/meta-nxp-zigbee-rcp/recipes-zigbee-rcp-sdk): zb_mux daemon, IWxxx Zigbee stack header files and static libraries, Linux systemd services and scripts, IWxxx Zigbee stack Development Guide documentation, and C source code for example applications with Cmake build files.<br>
 
 > **_NOTE:_**
 Other important resources can be accessed from the NXP website. It requires a login and access to these resources:
@@ -45,11 +44,11 @@ For example, for a *MACHINE=imx93evk-iwxxx-matter* build, the fetched nxp_zboss_
 
 **zigbee-rcp-sdk** recipe goal is to:
 
-* Fetch and build the **nxp_zboss_libs_sdk** repository, which contains the Zigbee Stack and example applications.<br>
+* Fetch and build the **nxp_zboss_libs_sdk** repository, which contains the Zigbee stack and example applications.<br>
 * Apply patches to add and/or modify example applications (hello, cli_nxp, dualpan_nxp, and so on).<br>
-* Install the zb_mux daemon and Systemd Zigbee services on the i.MX Root file system.<br>
+* Install the zb_mux daemon and systemd Zigbee services on the i.MX Root file system.<br>
 * Install Zigbee header files and static libraries in the Yocto build system to build Zigbee example applications.<br>
-* Install IWxxx Zigbee Stack Development Guide documentation.<br>
+* Install IWxxx Zigbee stack Development Guide documentation.<br>
 * Install example application executables in /usr/bin.<br>
 
 
@@ -203,16 +202,16 @@ The application is now ready to be deployed on the i.MX target.
 
 ## Matter to Zigbee bridge example
 
-[MatterZigbeeRcp-bridge](https://github.com/NXP/matter/tree/v1.7-branch-imx_matter_2026_q3/examples/bridge-app/nxp/linux-M2ZigbeeRcp-bridge) application demonstrates the complete Matter example on i.MX 93 & IW612.<br>
+[MatterZigbeeRcp-bridge](https://github.com/NXP/matter/tree/v1.7-branch-imx_matter_2026_q4/examples/bridge-app/nxp/linux-M2ZigbeeRcp-bridge) application demonstrates the complete Matter example on i.MX 93 & IW612.<br>
 ![i.MX becomes a Matter to Zigbee Bridge](../images/zigbee/MatterToZigbee-Bridge.png)
 
 The i.MX Matter image enables a complete Matter Controller to run on a single i.MX 93 and IW612 platform.<br>
 
 * [Embedded Posix Openthread BorderRouter](https://github.com/nxp-imx/meta-nxp-connectivity/tree/master/meta-nxp-otbr/recipes-otbr/otbr-iwxxx) manages a Thread network and provides Ethernet or Wi-Fi network connectivity.<br>
-* [Matter chip-tool](https://github.com/NXP/matter/tree/v1.7-branch-imx_matter_2026_q3/examples/chip-tool) is used to commission and control Matter wireless end-devices, either on Wi-Fi or on Thread networks.<br>
-* [M2ZigbeeRcp-bridge](https://github.com/NXP/matter/tree/v1.7-branch-imx_matter_2026_q3/examples/bridge-app/nxp/linux-M2ZigbeeRcp-bridge#readme) is a Zigbee Coordinator allowing Zigbee end-devices to join, and transforming them into Matter bridged end-devices.<br>
+* [Matter chip-tool](https://github.com/NXP/matter/tree/v1.7-branch-imx_matter_2026_q4/examples/chip-tool) is used to commission and control Matter wireless end-devices, either on Wi-Fi or on Thread networks.<br>
+* [M2ZigbeeRcp-bridge](https://github.com/NXP/matter/tree/v1.7-branch-imx_matter_2026_q4/examples/bridge-app/nxp/linux-M2ZigbeeRcp-bridge#readme) is a Zigbee Coordinator allowing Zigbee end-devices to join, and transforming them into Matter bridged end-devices.<br>
 
 > **_NOTE:_**
 It is not recommended to modify the meta-nxp-connectivity native otbr-agent-iwxxx and chip-tool executables.<br>
 **M2ZigbeeRcp-bridge** is an **example of a Matter to Zigbee bridge**.<br>
-You can modify this application and improve its features as described in the [dynamic-endpoint-control](https://github.com/NXP/matter/blob/v1.7-branch-imx_matter_2026_q3/examples/bridge-app/nxp/linux-M2ZigbeeRcp-bridge/README.md#dynamic-endpoint-control) section.<br>
+You can modify this application and improve its features as described in the [dynamic-endpoint-control](https://github.com/NXP/matter/blob/v1.7-branch-imx_matter_2026_q4/examples/bridge-app/nxp/linux-M2ZigbeeRcp-bridge/README.md#dynamic-endpoint-control) section.<br>

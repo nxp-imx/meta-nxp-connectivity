@@ -10,7 +10,7 @@
 
 [**How to build OpenThread Border Router and OpenThread Daemon with Yocto SDK**](#how-to-build-openthread)
 
-[**How to set up OpenThread Border Router and OpenThread Daemon environment within the Yocto**](#how-to-set-up-openthread)
+[**How to set up OpenThread Border Router and OpenThread Daemon on the target**](#how-to-set-up-openthread)
 
 [**How to build Matter application**](#how-to-build-matter-application)
 
@@ -28,7 +28,7 @@ This repository contains the i.MX MPU project Matter related Yocto recipes. The 
  - **Zigbee** Stack and application examples: [meta-nxp-zigbee-rcp](./docs/guides/meta-nxp-connectivity-iwxxx-dualpan.md) and [zbcoord](./meta-nxp-connectivity-examples/recipes-zbcoord/zbcoord)
  - **Matter-NCP** [nxp-matter-ncp](./docs/guides/nxp_matter_ncp_guide.md)
 
-All software component revisions are based on [Matter v1.7-branch](https://github.com/project-chip/connectedhomeip/tree/master).
+All Matter applications revisions are based on [Matter v1.7-branch](https://github.com/project-chip/connectedhomeip/tree/v1.7-branch).
 
 The following Matter-related binaries are installed into the Yocto image root file system by the following Yocto layer recipes.
  - chip-lighting-app: Matter lighting app demo
@@ -63,15 +63,17 @@ The following Matter-related binaries are installed into the Yocto image root fi
 
 # i.MX MPU Matter platform
 
-Support is provided for 12 i.MX MPU platforms. The platform includes i.MX 93 FRDM and EVK, i.MX 8M Mini EVK, i.MX 6ULL EVK, i.MX 8ULP EVK, i.MX 91 EVK, QSB, and FRDM, i.MX 8M Plus FRDM, i.MX 95 FRDM, i.MX 95 FRDM PRO, i.MX 93W FRDM. For more details, refer to the [NXP i.MX MPU Matter Platform](https://www.nxp.com/design/development-boards/i-mx-evaluation-and-development-boards/mpu-linux-hosted-matter-development-platform:MPU-LINUX-MATTER-DEV-PLATFORM).
+Support is provided for 12 i.MX MPU platforms. The platform includes i.MX 93 FRDM and EVK, i.MX 8M Mini EVK, i.MX 6ULL EVK, i.MX 8ULP EVK, i.MX 91 EVK, QSB, and FRDM, i.MX 8M Plus FRDM, i.MX 95 FRDM, i.MX 95 19x19 EVK, i.MX 93W FRDM. For more details, refer to the [NXP i.MX MPU Matter Platform](https://www.nxp.com/design/development-boards/i-mx-evaluation-and-development-boards/mpu-linux-hosted-matter-development-platform:MPU-LINUX-MATTER-DEV-PLATFORM).
 
 <a name="new-feature"></a>
 
-# What's new in i.MX Matter 2026 Q3 release
+# What's new in i.MX Matter 2026 Q4 release
 
-- Integrated with Linux L6.18.37 and Yocto Wrynose.
+- Integrated with Linux L6.18.54 and Yocto Wrynose.
 - Upgraded Matter application source code to v1.7-branch version.
-- Support Matter controller application and Matter demo applications on i.MX 93W FRDM Platform, support OpenThread Border Router, and OpenThread on i.MX 93W FRDM Platform.
+- Support Matter controller application and Matter demo applications on i.MX 95 19x19 EVK Platform, support OpenThread Border Router, and OpenThread on i.MX 95 19x19 EVK Platform with RCP.
+- Drop support for i.MX 95 FRDM PRO Platform.
+- Enable support for the built-in EdgeLock Secure Enclave on the i.MX 8ULP EVK.
 
 <a name="how-to-build-the-yocto-image-with-an-integrated-openthread-border-router"></a>
 
@@ -94,7 +96,7 @@ Make sure that your default Python3 version is 3.11:
 Then, the Yocto build environment must be set up.
 
 The Yocto source code and meta-nxp-connectivity recipes are maintained with a manifest file, used by the repo tool to download the corresponding source code.
-This document is tested with the i.MX Yocto 6.18.37_2.1.0 release. The platforms tested are: i.MX 93 FRDM, i.MX 93 EVK, i.MX 8M Mini EVK, i.MX 6ULL EVK, i.MX 8ULP EVK, i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 93W FRDM.
+This document is tested with the i.MX Yocto 6.18.54_2.2.0 release. The platforms tested are: i.MX 93 FRDM, i.MX 93 EVK, i.MX 8M Mini EVK, i.MX 6ULL EVK, i.MX 8ULP EVK, i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 8M Plus FRDM，i.MX 95 FRDM, i.MX 95 19x19 EVK，i.MX 93W FRDM.
 Run the commands below to download this release:
 
     $ mkdir ~/bin
@@ -104,11 +106,11 @@ Run the commands below to download this release:
 
     $ mkdir ${MY_YOCTO} # this directory is the top directory of the Yocto source code
     $ cd ${MY_YOCTO}
-    $ repo init -u https://github.com/nxp-imx/imx-manifest -b imx-linux-wrynose -m imx-6.18.37-2.1.0.xml
+    $ repo init -u https://github.com/nxp-imx/imx-manifest -b imx-linux-wrynose -m imx-6.18.54-2.2.0.xml
     $ repo sync
     $ cd ${MY_YOCTO}/sources/meta-nxp-connectivity
     $ git remote update
-    $ git checkout imx_matter_2026_q3
+    $ git checkout imx_matter_2026_q4
 
 For more information on the Yocto release, see the corresponding i.MX Yocto Project User’s Guide at [NXP official website](http://www.nxp.com/imxlinux).
 
@@ -138,8 +140,8 @@ Change the current directory to the top directory of the Yocto source code and e
     # For i.MX 95 FRDM:
     $ MACHINE=imx95-frdm-iwxxx-matter DISTRO=fsl-imx-xwayland source sources/meta-nxp-connectivity/tools/imx-matter-setup.sh bld-xwayland-imx95-frdm
 
-    # For i.MX 95 FRDM PRO:
-    $ MACHINE=imx95-frdm-pro-iwxxx-matter DISTRO=fsl-imx-xwayland source sources/meta-nxp-connectivity/tools/imx-matter-setup.sh bld-xwayland-imx95-frdm-pro
+    # For i.MX 95 19x19 EVK:
+    $ MACHINE=imx95-19x19-evk-iwxxx-matter DISTRO=fsl-imx-xwayland source sources/meta-nxp-connectivity/tools/imx-matter-setup.sh bld-xwayland-imx95-evk
     
     # For i.MX 8M Plus FRDM:
     $ MACHINE=imx8mp-frdm-iwxxx-matter DISTRO=fsl-imx-xwayland source sources/meta-nxp-connectivity/tools/imx-matter-setup.sh bld-xwayland-imx8mp-frdm
@@ -149,20 +151,20 @@ Change the current directory to the top directory of the Yocto source code and e
 
 This creates a Python virtual environment for the Matter build. To exit the Python virtual environment, run “$ deactivate”. You can also run “$ source matter_venv/bin/activate” at the top directory of the Yocto source code to reenter the Python virtual environment for the Matter build.
 
-This creates a build directory (namely bld-xwayland-imx93/ for i.MX 93 FRDM and i.MX 93 EVK, bld-xwayland-imx8mm/ for i.MX 8M Mini EVK, bld-xwayland-imx6ull/ for i.MX 6ULL EVK, bld-xwayland-imx8ulp/ for i.MX 8ULP EVK, bld-xwayland-imx91/ for i.MX 91 EVK, bld-xwayland-imx91qsb/ for i.MX 91 QSB, bld-xwayland-imx91frdm/ for i.MX 91 FRDM, bld-xwayland-imx95-frdm for i.MX 95 FRDM, bld-xwayland-imx95-frdm-pro for i.MX 95 FRDM PRO, bld-xwayland-imx8mp-frdm for i.MX 8M Plus FRDM or bld-xwayland-imx93w-frdm for i.MX 93W FRDM), and enters this directory automatically. Execute the command below to generate the Yocto images:
+This creates a build directory (namely bld-xwayland-imx93/ for i.MX 93 FRDM and i.MX 93 EVK, bld-xwayland-imx8mm/ for i.MX 8M Mini EVK, bld-xwayland-imx6ull/ for i.MX 6ULL EVK, bld-xwayland-imx8ulp/ for i.MX 8ULP EVK, bld-xwayland-imx91/ for i.MX 91 EVK, bld-xwayland-imx91qsb/ for i.MX 91 QSB, bld-xwayland-imx91frdm/ for i.MX 91 FRDM, bld-xwayland-imx95-frdm for i.MX 95 FRDM, bld-xwayland-imx95-evk for i.MX 95 EVK, bld-xwayland-imx8mp-frdm for i.MX 8M Plus FRDM or bld-xwayland-imx93w-frdm for i.MX 93W FRDM), and enters this directory automatically. Execute the command below to generate the Yocto images:
 
     $ bitbake imx-image-multimedia
 
 After execution of the previous commands, the Yocto images will be generated:
 - ${MY_YOCTO}/bld-xwayland-imx93/tmp/deploy/images/imx93-frdm-iwxxx-matter/imx-image-multimedia-imx93-frdm-iwxxx-matter.rootfs.wic.zst for i.MX 93 FRDM and i.MX 93 EVK.
-- ${MY_YOCTO}/bld-xwayland-imx8mm/tmp/deploy/images/imx8mmevk-matter/imx-image-multimedia-imx8mmevk-matter.wic.zst for i.MX 8M Mini EVK.
-- ${MY_YOCTO}/bld-xwayland-imx6ull/tmp/deploy/images/imx6ullevk/imx-image-multimedia-imx6ullevk.wic.zst for i.MX 6ULL EVK.
-- ${MY_YOCTO}/bld-xwayland-imx8ulp/tmp/deploy/images/imx8ulpevk/imx-image-multimedia-imx8ulpevk-matter.wic.zst for i.MX 8ULP EVK.
-- ${MY_YOCTO}/bld-xwayland-imx91/tmp/deploy/images/imx91evk-iwxxx-matter/imx-image-multimedia-imx91evk-iwxxx-matter.wic.zst for i.MX 91 EVK.
-- ${MY_YOCTO}/bld-xwayland-imx91qsb/tmp/deploy/images/imx91qsb-iwxxx-matter/imx-image-multimedia-imx91qsb-iwxxx-matter.wic.zst for i.MX 91 QSB.
-- ${MY_YOCTO}/bld-xwayland-imx91frdm/tmp/deploy/images/imx91frdm-iwxxx-matter/imx-image-multimedia-imx91frdm-iwxxx-matter.wic.zst for i.MX 91 FRDM.
+- ${MY_YOCTO}/bld-xwayland-imx8mm/tmp/deploy/images/imx8mmevk-matter/imx-image-multimedia-imx8mmevk-matter.rootfs.wic.zst for i.MX 8M Mini EVK.
+- ${MY_YOCTO}/bld-xwayland-imx6ull/tmp/deploy/images/imx6ullevk/imx-image-multimedia-imx6ullevk.rootfs.wic.zst for i.MX 6ULL EVK.
+- ${MY_YOCTO}/bld-xwayland-imx8ulp/tmp/deploy/images/imx8ulpevk-matter/imx-image-multimedia-imx8ulpevk-matter.rootfs.wic.zst for i.MX 8ULP EVK.
+- ${MY_YOCTO}/bld-xwayland-imx91/tmp/deploy/images/imx91evk-iwxxx-matter/imx-image-multimedia-imx91evk-iwxxx-matter.rootfs.wic.zst for i.MX 91 EVK.
+- ${MY_YOCTO}/bld-xwayland-imx91qsb/tmp/deploy/images/imx91qsb-iwxxx-matter/imx-image-multimedia-imx91qsb-iwxxx-matter.rootfs.wic.zst for i.MX 91 QSB.
+- ${MY_YOCTO}/bld-xwayland-imx91frdm/tmp/deploy/images/imx91frdm-iwxxx-matter/imx-image-multimedia-imx91frdm-iwxxx-matter.rootfs.wic.zst for i.MX 91 FRDM.
 - ${MY_YOCTO}/bld-xwayland-imx95-frdm/tmp/deploy/images/imx95-frdm-iwxxx-matter/imx-image-multimedia-imx95-frdm-iwxxx-matter.rootfs.wic.zst for i.MX 95 FRDM.
-- ${MY_YOCTO}/bld-xwayland-imx95-frdm-pro/tmp/deploy/images/imx95-frdm-pro-iwxxx-matter/imx-image-multimedia-imx95-frdm-pro-iwxxx-matter.rootfs.wic.zst for i.MX 95 FRDM PRO.
+- ${MY_YOCTO}/bld-xwayland-imx95-evk/tmp/deploy/images/imx95-19x19-evk-iwxxx-matter/imx-image-multimedia-imx95-19x19-evk-iwxxx-matter.rootfs.wic.zst for i.MX 95 19x19 EVK.
 - ${MY_YOCTO}/bld-xwayland-imx8mp-frdm/tmp/deploy/images/imx8mp-frdm-iwxxx-matter/imx-image-multimedia-imx8mp-frdm-iwxxx-matter.rootfs.wic.zst for i.MX 8M Plus FRDM.
 - ${MY_YOCTO}/bld-xwayland-imx93w-frdm/tmp/deploy/images/imx93w-frdm-iwxxx-matter/imx-image-multimedia-imx93w-frdm-iwxxx-matter.rootfs.wic.zst for i.MX 93W FRDM.
 
@@ -172,28 +174,28 @@ The .zst images are symbolic link files, so you must copy them to a dedicated fo
     $ cp ${MY_YOCTO}/bld-xwayland-imx93/tmp/deploy/images/imx93-frdm-iwxxx-matter/imx-image-multimedia-imx93-frdm-iwxxx-matter.rootfs.wic.zst ${MY_images}
 
     # For i.MX 8M Mini EVK
-    $ cp ${MY_YOCTO}/bld-xwayland-imx8mm/tmp/deploy/images/imx8mmevk-matter/imx-image-multimedia-imx8mmevk-matter.wic.zst ${MY_images}
+    $ cp ${MY_YOCTO}/bld-xwayland-imx8mm/tmp/deploy/images/imx8mmevk-matter/imx-image-multimedia-imx8mmevk-matter.rootfs.wic.zst ${MY_images}
 
     # For i.MX 6ULL EVK:
-    $ cp ${MY_YOCTO}/bld-xwayland-imx6ull/tmp/deploy/images/imx6ullevk/imx-image-multimedia-imx6ullevk.wic.zst ${MY_images}
+    $ cp ${MY_YOCTO}/bld-xwayland-imx6ull/tmp/deploy/images/imx6ullevk/imx-image-multimedia-imx6ullevk.rootfs.wic.zst ${MY_images}
 
     # For i.MX 8ULP EVK:
-    $ cp ${MY_YOCTO}/bld-xwayland-imx8ulp/tmp/deploy/images/imx8ulpevk/imx-image-multimedia-imx8ulpevk-matter.wic.zst ${MY_images}
+    $ cp ${MY_YOCTO}/bld-xwayland-imx8ulp/tmp/deploy/images/imx8ulpevk-matter/imx-image-multimedia-imx8ulpevk-matter.rootfs.wic.zst ${MY_images}
 
     # For i.MX 91 EVK:
-    $ cp ${MY_YOCTO}/bld-xwayland-imx91/tmp/deploy/images/imx91evk-iwxxx-matter/imx-image-multimedia-imx91evk-iwxxx-matter.wic.zst ${MY_images}
+    $ cp ${MY_YOCTO}/bld-xwayland-imx91/tmp/deploy/images/imx91evk-iwxxx-matter/imx-image-multimedia-imx91evk-iwxxx-matter.rootfs.wic.zst ${MY_images}
 
     # For i.MX 91 QSB:
-    $ cp ${MY_YOCTO}/bld-xwayland-imx91qsb/tmp/deploy/images/imx91qsb-iwxxx-matter/imx-image-multimedia-imx91qsb-iwxxx-matter.wic.zst ${MY_images}
+    $ cp ${MY_YOCTO}/bld-xwayland-imx91qsb/tmp/deploy/images/imx91qsb-iwxxx-matter/imx-image-multimedia-imx91qsb-iwxxx-matter.rootfs.wic.zst ${MY_images}
 
     # For i.MX 91 FRDM:
-    $ cp ${MY_YOCTO}/bld-xwayland-imx91frdm/tmp/deploy/images/imx91frdm-iwxxx-matter/imx-image-multimedia-imx91frdm-iwxxx-matter.wic.zst ${MY_images}
+    $ cp ${MY_YOCTO}/bld-xwayland-imx91frdm/tmp/deploy/images/imx91frdm-iwxxx-matter/imx-image-multimedia-imx91frdm-iwxxx-matter.rootfs.wic.zst ${MY_images}
 
     # For i.MX 95 FRDM:
     $ cp ${MY_YOCTO}/bld-xwayland-imx95-frdm/tmp/deploy/images/imx95-frdm-iwxxx-matter/imx-image-multimedia-imx95-frdm-iwxxx-matter.rootfs.wic.zst ${MY_images}
     
-    # For i.MX 95 FRDM PRO:
-    $ cp ${MY_YOCTO}/bld-xwayland-imx95-frdm-pro/tmp/deploy/images/imx95-frdm-pro-iwxxx-matter/imx-image-multimedia-imx95-frdm-pro-iwxxx-matter.rootfs.wic.zst ${MY_images}
+    # For i.MX 95 19x19 EVK:
+    $ cp ${MY_YOCTO}/bld-xwayland-imx95-evk/tmp/deploy/images/imx95-19x19-evk-iwxxx-matter/imx-image-multimedia-imx95-19x19-evk-iwxxx-matter.rootfs.wic.zst ${MY_images}
 
     # For i.MX 8M Plus FRDM:
     $ cp ${MY_YOCTO}/bld-xwayland-imx8mp-frdm/tmp/deploy/images/imx8mp-frdm-iwxxx-matter/imx-image-multimedia-imx8mp-frdm-iwxxx-matter.rootfs.wic.zst ${MY_images}
@@ -201,60 +203,48 @@ The .zst images are symbolic link files, so you must copy them to a dedicated fo
     # For i.MX 93W FRDM:
     $ cp ${MY_YOCTO}/bld-xwayland-imx93w-frdm/tmp/deploy/images/imx93w-frdm-iwxxx-matter/imx-image-multimedia-imx93w-frdm-iwxxx-matter.rootfs.wic.zst ${MY_images}
 
-You can use the zstd and dd commands to flash the images to a microSD card for i.MX 93 FRDM, i.MX 93 EVK, i.MX 8M Mini EVK, i.MX 6ULL EVK, i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 95 FRDM, i.MX 95 FRDM PRO, i.MX 8M Plus FRDM, and i.MX 93W FRDM. You can also use the [Universal Update Utility](https://github.com/nxp-imx/mfgtools) to flash the images for all 12 boards. The i.MX 8ULP EVK supports only booting from eMMC, not from microSD. Other platforms support both booting from eMMC and microSD images.
-
-For use with the zstd and dd command method, use the zstd command to unzip the *.zst archive, and then use the dd command to program the output file to a microSD card.
+You can use the zstdcat command to flash the images to a microSD card for i.MX 93 FRDM, i.MX 93 EVK, i.MX 8M Mini EVK, i.MX 6ULL EVK, i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 95 FRDM, i.MX 95 19x19 EVK, i.MX 8M Plus FRDM, and i.MX 93W FRDM. You can also use the [Universal Update Utility](https://github.com/nxp-imx/mfgtools) to flash the images for all 12 boards. The i.MX 8ULP EVK supports only booting from eMMC, not from microSD. Other platforms support both booting from eMMC and microSD images.
 
 ___Be cautious when executing the dd command below, making sure that the output (“of” parameter) represents the microSD card device! /dev/sdc in the below command represents a microSD card connected to the host machine with a USB adapter; however the output device name can vary. To verify the name of the SD card device, use the “ls /dev/sd*” command.___
 
     $ cd ${MY_images}
 
     # For i.MX 93 FRDM and i.MX 93 EVK:
-    $ zstd -d imx-image-multimedia-imx93-frdm-iwxxx-matter.rootfs.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx93-frdm-iwxxx-matter.rootfs.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx93-frdm-iwxxx-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
     # For i.MX 8M Mini EVK
-    $ zstd -d imx-image-multimedia-imx8mmevk-matter.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx8mmevk-matter.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx8mmevk-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
     # For i.MX 6ULL EVK:
-    $ zstd -d imx-image-multimedia-imx6ullevk.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx6ullevk.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx6ullevk.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
     # For i.MX 91 EVK:
-    $ zstd -d imx-image-multimedia-imx91evk-iwxxx-matter.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx91evk-iwxxx-matter.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx91evk-iwxxx-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
     # For i.MX 91 QSB:
-    $ zstd -d imx-image-multimedia-imx91qsb-iwxxx-matter.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx91qsb-iwxxx-matter.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx91qsb-iwxxx-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
     # For i.MX 91 FRDM:
-    $ zstd -d imx-image-multimedia-imx91frdm-iwxxx-matter.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx91frdm-iwxxx-matter.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx91frdm-iwxxx-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
     # For i.MX 95 FRDM:
-    $ zstd -d imx-image-multimedia-imx95-frdm-iwxxx-matter.rootfs.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx95-frdm-iwxxx-matter.rootfs.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx95-frdm-iwxxx-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
-    # For i.MX 95 FRDM PRO:
-    $ zstd -d imx-image-multimedia-imx95-frdm-pro-iwxxx-matter.rootfs.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx95-frdm-pro-iwxxx-matter.rootfs.wic of=/dev/sdc bs=4M conv=fsync
+    # For i.MX 95 19x19 EVK:
+    # sudo zstdcat imx-image-multimedia-imx95-19x19-evk-iwxxx-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
     # For i.MX 8M Plus FRDM:
-    $ zstd -d imx-image-multimedia-imx8mp-frdm-iwxxx-matter.rootfs.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx8mp-frdm-iwxxx-matter.rootfs.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx8mp-frdm-iwxxx-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
     # For i.MX 93W FRDM:
-    $ zstd -d imx-image-multimedia-imx93w-frdm-iwxxx-matter.rootfs.wic.zst
-    $ sudo dd if=imx-image-multimedia-imx93w-frdm-iwxxx-matter.rootfs.wic of=/dev/sdc bs=4M conv=fsync
+    # sudo zstdcat imx-image-multimedia-imx93w-frdm-iwxxx-matter.rootfs.wic.zst | sudo dd of=/dev/sdc bs=4M conv=fsync status=progress
 
 For use with the uuu method, install [uuu](https://github.com/nxp-imx/mfgtools/releases/tag/uuu_1.5.243) on your host and make sure it is at least version 1.5.243.
 
     $ uuu -version
     uuu (Universal Update Utility) for nxp imx chips -- libuuu_1.5.243-0-g230f1b1
 
-___Before flashing the image, follow the prompts on the board to put the board into serial download mode. After flashing the image, set the following boards to microSD boot mode: i.MX 93 FRDM, i.MX 93 EVK, i.MX 8M Mini EVK, i.MX 6ULL EVK, i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 95 FRDM, i.MX 95 FRDM PRO, i.MX 8M Plus FRDM, and i.MX 93W FRDM.
+___Before flashing the image, follow the prompts on the board to put the board into serial download mode. After flashing the image, set the following boards to microSD boot mode: i.MX 93 FRDM, i.MX 93 EVK, i.MX 8M Mini EVK, i.MX 6ULL EVK, i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 95 FRDM, i.MX 95 19x19 EVK, i.MX 8M Plus FRDM, and i.MX 93W FRDM.
  Then boot the image from the microSD card. Place i.MX 8ULP EVK into eMMC boot mode to boot the image from the eMMC.___
 
     $ cd ${MY_images}
@@ -263,28 +253,28 @@ ___Before flashing the image, follow the prompts on the board to put the board i
     $ sudo uuu -b sd_all imx-image-multimedia-imx93-frdm-iwxxx-matter.rootfs.wic.zst
 
     # For i.MX 8M Mini EVK:
-    $ sudo uuu -b sd_all imx-image-multimedia-imx8mmevk-matter.wic.zst
+    $ sudo uuu -b sd_all imx-image-multimedia-imx8mmevk-matter.rootfs.wic.zst
 
     # For i.MX 6ULL EVK:
-    $ sudo uuu -b sd_all imx-image-multimedia-imx6ullevk.wic.zst
+    $ sudo uuu -b sd_all imx-image-multimedia-imx6ullevk.rootfs.wic.zst
 
     # For i.MX 8ULP EVK:
-    $ sudo uuu -b emmc_all imx-image-multimedia-imx8ulpevk-matter.wic.zst
+    $ sudo uuu -b emmc_all imx-image-multimedia-imx8ulpevk-matter.rootfs.wic.zst
 
     # For i.MX 91 EVK:
-    $ sudo uuu -b sd_all imx-image-multimedia-imx91evk-iwxxx-matter.wic.zst
+    $ sudo uuu -b sd_all imx-image-multimedia-imx91evk-iwxxx-matter.rootfs.wic.zst
 
     # For i.MX 91 QSB:
-    $ sudo uuu -b sd_all imx-image-multimedia-imx91qsb-iwxxx-matter.wic.zst
+    $ sudo uuu -b sd_all imx-image-multimedia-imx91qsb-iwxxx-matter.rootfs.wic.zst
 
     # For i.MX 91 FRDM:
-    $ sudo uuu -b sd_all imx-image-multimedia-imx91frdm-iwxxx-matter.wic.zst
+    $ sudo uuu -b sd_all imx-image-multimedia-imx91frdm-iwxxx-matter.rootfs.wic.zst
 
     # For i.MX 95 FRDM:
     $ sudo uuu -b sd_all imx-image-multimedia-imx95-frdm-iwxxx-matter.rootfs.wic.zst
 
-    # For i.MX 95 FRDM PRO:
-    $ sudo uuu -b sd_all imx-image-multimedia-imx95-frdm-pro-iwxxx-matter.rootfs.wic.zst
+    # For i.MX 95 19x19 EVK:
+    $ sudo uuu -b sd_all imx-image-multimedia-imx95-19x19-evk-iwxxx-matter.rootfs.wic.zst
 
     # For i.MX 8M Plus FRDM:
     $ sudo uuu -b sd_all imx-image-multimedia-imx8mp-frdm-iwxxx-matter.rootfs.wic.zst
@@ -298,20 +288,21 @@ __Note: For i.MX 93 EVK, it is essential to modify the fdtfile for it to work pr
 To set the fdtfile, save the fdtfile setting, boot the board, enter the U-Boot mode, and run the following commands.
 
     u-boot=> print fdtfile
-    fdtfile=imx93-11x11-frdm.dtb
+    fdtfile=imx93-11x11-frdm-iw612.dtb
     u-boot=> fatls mmc 1
     u-boot=> fatls mmc 1
     35183104   Image
         64421   imx93-11x11-evk.dtb
-        50672   imx93-11x11-evk-ffu_gpio_irq.dtb
+        51217   imx93-11x11-evk-lpuart5-bt-115200-ffu-gpio-irq.dtb
         45915   imx93-11x11-frdm.dtb
+        47419   imx93-11x11-frdm-iw612.dtb
         ......
 
-    u-boot=> setenv fdtfile imx93-11x11-evk-ffu_gpio_irq.dtb
+    u-boot=> setenv fdtfile imx93-11x11-evk-lpuart5-bt-115200-ffu-gpio-irq.dtb
     u-boot=> saveenv
     Saving Environment to MMC... Writing to MMC(1)... OK
     u-boot=> print fdtfile
-    fdtfile=imx93-11x11-evk-ffu_gpio_irq.dtb
+    fdtfile=imx93-11x11-evk-lpuart5-bt-115200-ffu-gpio-irq.dtb
     u-boot=> boot
 
 <a name="how-to-build-openthread"></a>
@@ -412,7 +403,7 @@ Fetch the latest OpenThread source code and execute the build for OpenThread:
       -DOT_DHCP6_SERVER=ON -DOT_DIAGNOSTIC=ON -DOT_DNS_CLIENT=ON -DOT_ECDSA=ON -DOT_IP6_FRAGM=ON -DOT_JAM_DETECTION=ON -DOT_JOINER=ON \
       -DOT_LEGACY=ON -DOT_MAC_FILTER=ON -DOT_NETDIAG_CLIENT=ON -DOT_NEIGHBOR_DISCOVERY_AGENT=ON -DOT_PING_SENDER=ON \
       -DOT_REFERENCE_DEVICE=ON -DOT_SERVICE=ON -DOT_SNTP_CLIENT=ON -DOT_SRP_CLIENT=ON -DOT_COVERAGE=OFF -DOT_LOG_LEVEL_DYNAMIC=ON \
-      -DOT_RCP_RESTORATION_MAX_COUNT=2 -DOT_LOG_OUTPUT=PLATFORM_DEFINED -DOT_POSIX_MAX_POWER_TABLE=ON -DOT_DAEMON=ON \
+      -DOT_LOG_OUTPUT=PLATFORM_DEFINED -DOT_POSIX_MAX_POWER_TABLE=ON -DOT_DAEMON=ON \
       -DOT_THREAD_VERSION=1.3 -DCMAKE_BUILD_TYPE=Release -DOT_RCP_RESTORATION_MAX_COUNT=10 -DOT_POSIX_RCP_HDLC_BUS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     $ ninja
 
@@ -435,7 +426,7 @@ Use the commands below to connect the OTBR to the Wi-Fi access point:
 
 Then configure the Thread device:
 
-On __i.MX 93 FRDM, i.MX 93 EVK, i.MX 95 FRDM, i.MX 95 FRDM PRO, i.MX 8M Plus FRDM__, use IW612 as Thread device. On __i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 93W FRDM__, use IW610 as Thread device, execute the following commands to start the OTBR.
+On __i.MX 93 FRDM, i.MX 93 EVK, i.MX 95 FRDM, i.MX 8M Plus FRDM__, use IW612 as Thread device. On __i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 93W FRDM__, use IW610 as Thread device, execute the following commands to start the OTBR.
 
     # For i.MX 93 FRDM:
     $ otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev2.0?gpio-reset-device=/dev/gpiochip4&gpio-int-device=/dev/gpiochip5&gpio-int-line=10&gpio-reset-line=1&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &
@@ -443,8 +434,6 @@ On __i.MX 93 FRDM, i.MX 93 EVK, i.MX 95 FRDM, i.MX 95 FRDM PRO, i.MX 8M Plus FRD
     $ otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev0.0?gpio-reset-device=/dev/gpiochip4&gpio-int-device=/dev/gpiochip5&gpio-int-line=10&gpio-reset-line=1&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &
     # For i.MX 95 FRDM:
     otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev0.0?gpio-reset-device=/dev/gpiochip5&gpio-int-device=/dev/gpiochip3&gpio-int-line=8&gpio-reset-line=1&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &
-    # For i.MX 95 FRDM PRO:
-    otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev0.0?gpio-reset-device=/dev/gpiochip6&gpio-int-device=/dev/gpiochip3&gpio-int-line=11&gpio-reset-line=1&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &
     # For i.MX 8M Plus FRDM:
     otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev0.0?gpio-reset-device=/dev/gpiochip6&gpio-int-device=/dev/gpiochip6&gpio-int-line=13&gpio-reset-line=12&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &
     # For i.MX 93W FRDM:
@@ -453,11 +442,11 @@ On __i.MX 93 FRDM, i.MX 93 EVK, i.MX 95 FRDM, i.MX 95 FRDM PRO, i.MX 8M Plus FRD
     $ iptables -A FORWARD -i mlan0 -o wpan0 -j ACCEPT
     $ iptables -A FORWARD -i wpan0 -o mlan0 -j ACCEPT
 
-**Note: To identify the SPI device name, [Check SPI device](./docs/guides/nxp_mpu_matter_demos.md#check-spi-dev). To determine gpio-reset-device and gpio-int-device, [check the GPIO device](./docs/guides/nxp_mpu_matter_demos.md#check-the-gpio-device).**
+**Note: To identify the SPI device name, [Check SPI device](./docs/guides/nxp_mpu_matter_demos.md#check-spi-device). To determine gpio-reset-device and gpio-int-device, [check the GPIO device](./docs/guides/nxp_mpu_matter_demos.md#check-the-gpio-device).**
 
-On __i.MX 8M Mini EVK__, __i.MX 6ULL EVK__ or __i.MX 8ULP EVK__, use a dedicated Thread device (NXP K32W or any third-party RCP).
+On __i.MX 95 19x19 EVK__, __i.MX 8M Mini EVK__, __i.MX 6ULL EVK__ or __i.MX 8ULP EVK__, use a dedicated Thread device (NXP K32W or any third-party RCP).
 
-Plug in the Thread module into the USB OTG port of __i.MX 8M Mini EVK__, __i.MX 6ULL EVK__, or __i.MX 8ULP EVK__. A USB device must be visible as _/dev/ttyUSB_ or _/dev/ttyACM_.
+Plug in the Thread module into the USB OTG port of __i.MX 95 19x19 EVK__, __i.MX 8M Mini EVK__, __i.MX 6ULL EVK__, or __i.MX 8ULP EVK__. A USB device must be visible as _/dev/ttyUSB_ or _/dev/ttyACM_.
 Once the USB device is detected, start the OTBR-related services.
 
 When using the RCP module, programmed with OpenThread Spinel firmware image, execute the following commands:
@@ -483,7 +472,7 @@ The Matter application has been installed into the Yocto image by default. If yo
     $ cd ${MY_Matter_Apps}
     $ git clone https://github.com/NXP/matter.git
     $ cd matter
-    $ git checkout origin/v1.7-branch-imx_matter_2026_q3
+    $ git checkout origin/v1.7-branch-imx_matter_2026_q4
     $ ./scripts/checkout_submodules.py --shallow --platform linux
 
  ___Make sure that the shell is not in the Yocto SDK environment___. Then, export a shell environment variable named IMX_SDK_ROOT to specify the path of the SDK.
@@ -558,11 +547,11 @@ If an application must be built for several boards, the user can specify a board
 
     $ ./scripts/examples/imxlinux_example.sh -s examples/chip-tool/ -o out/imx8mm-chip-tool -d
 
-After executing the above command, the chip-tool executable files will be found in ${MY_Matter_Apps}/out/imx8mm-chip-tool/.
+After executing the above command, the chip-tool executable files will be found in ${MY_Matter_Apps}/matter/out/imx8mm-chip-tool/.
 
 An official Matter document explaining how to use the chip-tool as a Matter controller can be found [here](https://github.com/project-chip/connectedhomeip/blob/master/docs/guides/chip_tool_guide.md).
 
-A document explaining how to use Matter applications on the i.MX MPU platform can be found in the [NXP Matter demos guide](docs/guides/nxp_mpu_matter_demos.md). A document explaining how to use the chip-tool-web2 application can be found in the [NXP chip-tool-web2 guide](docs/guides/nxp_chip_tool_web2_guide.md). A document explaining how to use NXP customized Zigbee bridge application imx-chip-bridge-app application can be found in the [NXP imx-chip-bridge-app guide](https://github.com/NXP/matter/blob/v1.7-branch-imx_matter_2026_q3/examples/bridge-app/nxp/linux-imx/README.md). A document explaining how to run Matter Commissioning in Home Assistant application based on i.MX MPU platforms can be found in the [NXP Matter HA guide](docs/guides/nxp_mpu_matter_Home_Assistant.md).
+A document explaining how to use Matter applications on the i.MX MPU platform can be found in the [NXP Matter demos guide](docs/guides/nxp_mpu_matter_demos.md). A document explaining how to use the chip-tool-web2 application can be found in the [NXP chip-tool-web2 guide](docs/guides/nxp_chip_tool_web2_guide.md). A document explaining how to use NXP customized Zigbee bridge application imx-chip-bridge-app application can be found in the [NXP imx-chip-bridge-app guide](https://github.com/NXP/matter/blob/v1.7-branch-imx_matter_2026_q4/examples/bridge-app/nxp/linux-imx/README.md). A document explaining how to run Matter Commissioning in Home Assistant application based on i.MX MPU platforms can be found in the [NXP Matter HA guide](docs/guides/nxp_mpu_matter_Home_Assistant.md).
 
 <a name="security-configuration-for-matter"></a>
 
@@ -618,7 +607,8 @@ NXP maintains the Trusty OS, which contains the Trusted Application (TA) for i.M
     $ systemctl enable storageproxyd
     $ systemctl start storageproxyd
 
-Starting with the i.MX Matter 2023 Q3 release, the i.MX Matter integrates the built-in [ELE (EdgeLock Secure Enclave)](https://www.nxp.com/products/nxp-product-information/nxp-product-programs/edgelock-secure-enclave:EDGELOCK-SECURE-ENCLAVE) to enhance Matter security on __i.MX 9__ platforms. To enable ELE, start the nvm_daemon service on the i.MX 9 Linux shell after each power cycle.
+
+Built-in [EdgeLock Secure Enclave (ELE)](https://www.nxp.com/products/nxp-product-information/nxp-product-programs/edgelock-secure-enclave:EDGELOCK-SECURE-ENCLAVE) to enhance Matter security was introduced on **i.MX 9** platforms in the i.MX Matter 2023 Q3 release and extended to the **i.MX 8ULP EVK** in the i.MX Matter 2026 Q4 release. To enable ELE, start the nvm_daemon service on the Linux shell after each power cycle. If the service is not running, start it from the board's Linux shell:
 
     $ systemctl start nvm_daemon
 
@@ -626,14 +616,7 @@ Starting with the i.MX Matter 2023 Q3 release, the i.MX Matter integrates the bu
 
 # FAQ
 
-Q1 : Why cannot the “zstd -d imx-image-multimedia-imx8mmevk.wic.zst” command be executed in the folder ${MY_YOCTO}/bld-xwayland-imx8mm/tmp/deploy/images/imx8mmevk/?
-
-A : Because imx-image-multimedia-imx8mmevk.wic.zst is a symbolic link file; zstd the link target file or copy imx-image-multimedia-imx8mmevk.wic.zst to another folder, then uncompress it using zstd.
-
-    $ ls -al
-    imx-image-multimedia-imx8mmevk.wic.zst -> imx-image-multimedia-imx8mmevk-20220721181418.rootfs.wic.zst
-
-Q2 : What if the Yocto SDK Python3 is exported into the shell environment and makes the Matter bootstrap/active process fail?
+Q1 : What if the Yocto SDK Python3 is exported into the shell environment and makes the Matter bootstrap/active process fail?
 
 A : Open a new shell, then remove the Yocto SDK environment and initialize the applications build environment.
 
@@ -641,7 +624,7 @@ A : Open a new shell, then remove the Yocto SDK environment and initialize the a
     $ rm -rf .environment
     $ source scripts/activate.sh
 
-Q3 : How to download the official PAA files from CSA and how to use the official PAA files?
+Q2 : How to download the official PAA files from CSA and how to use the official PAA files?
 
 A : Connect the i.MX Matter device to a network that can access CSA resources, and then execute the following command. This stores the PAA files in the "/etc/dcl_paas" directory.
 
@@ -658,7 +641,7 @@ Another way is to add a suffix when executing the command, as shown below:
 
 >  **Note:** If you are using the official PAA files, the end Matter device must have the official DAC and PAI installed.
 
-Q4 : How to save the commissioning information so that the board does not need to go through the commissioning process after a reboot?
+Q3 : How to save the commissioning information so that the board does not need to go through the commissioning process after a reboot?
 
 A : Save the commissioning information using the following command:
 
@@ -668,6 +651,6 @@ A : Save the commissioning information using the following command:
 
     $ export TMPDIR=/etc/matter
 
-Q5 : What should I do if I encounter insufficient storage space when downloading Docker containers on the i.MX 91 FRDM?
+Q4 : What should I do if I encounter insufficient storage space when downloading Docker containers on the i.MX 91 FRDM?
 
 A : Due to the limited eMMC storage on the i.MX 91 FRDM, a microSD card with at least 16 GB capacity is required to run Home Assistant. Flash the i.MX 91 FRDM Matter yocto image to the SD card and boot it from the SD card. For instructions on how to run HA on the i.MX 91 FRDM, refer to the [Home Assistant guide](./docs/guides/nxp_mpu_matter_Home_Assistant.md).

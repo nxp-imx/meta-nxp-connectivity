@@ -18,15 +18,17 @@ This document describes how to use the Matter demos on the i.MX MPU platforms. I
 
 ## Hardware requirements
 
-- i.MX 93 FRDM / i.MX 93 EVK / i.MX 95 15x15 EVK / i.MX 95 FRDM / i.MX 95 FRDM PRO / i.MX 8M Plus FRDM + IW612(WiFi-BT-Thread tri-radio chipset) → Role: Matter controller or Matter end device.
+- i.MX 93 FRDM / i.MX 93 EVK / i.MX 95 FRDM / i.MX 8M Plus FRDM + IW612(WiFi-BT-Thread tri-radio chipset) → Role: Matter controller or Matter end device.
+
+- i.MX 91 EVK / i.MX 91 QSB / i.MX 91 FRDM / i.MX 93W FRDM + IW610 (Wi-Fi/Bluetooth/Thread tri-radio chipset) → Role: Matter controller or Matter end device.
 
 - i.MX 8M Mini EVK + 88W8987(WiFi-BT combo module) → Role: Matter controller or Matter end device.
 
 - i.MX 6ULL EVK + 88W8987(WiFi-BT combo module) → Role: Matter controller or Matter end device.
 
-- i.MX 8ULP EVK + IW416(WiFi-BT combo module) → Role: Matter controller or Matter end device.
+- i.MX 8ULP EVK + IW612 → Role: Matter controller or Matter end device.
 
-- i.MX 91 EVK / i.MX 91 QSB / i.MX 91 FRDM / i.MX 93W FRDM + IW610(WiFi-BT-Thread tri-radio chipset) → Role: Matter controller or Matter end device.
+- i.MX 95 19x19 EVK + AW693(WiFi-BT combo module) → Role: Matter controller or Matter end device.
 
    For more information on the details of the i.MX MPU Matter platforms, visit the [NXP MPU Matter platform](https://www.nxp.com/design/development-boards/i-mx-evaluation-and-development-boards/mpu-linux-hosted-matter-development-platform:MPU-LINUX-MATTER-DEV-PLATFORM).
 
@@ -55,13 +57,13 @@ This document describes how to use the Matter demos on the i.MX MPU platforms. I
 
 For devices that support the Thread protocol, this guide uses the NXP K32W DK6 main board with K32W061 expansion board running the lighting application as an example. The i.MX MPU platform can perform Matter networking with end devices using OTBR. Matter with OTBR on i.MX devices network topology diagram as shown below.
 
- <img src="../images/matter_demos/imx9-otbr.png" width = "500"/>
+ <img src="../images/matter_demos/imx_with_iw61x-otbr.png" width = "500"/>
 
-Figure Matter with OTBR network topology diagram for i.MX 9 platforms
+Figure Matter with OTBR network topology diagram for i.MX 93 or i.MX 91 or i.MX 95 FRDM or i.MX 8MP FRDM platforms
 
- <img src="../images/matter_demos/imx8mm_imx6ull_imx8ulp-otbr.png" width = "500"/>
+ <img src="../images/matter_demos/imx_with_rcp-otbr.png" width = "500"/>
 
-Figure Matter with OTBR network topology diagram for i.MX 8M Mini EVK or i.MX 8ULP EVK or i.MX 6ULL EVK
+Figure Matter with OTBR network topology diagram for i.MX 95 19x19 EVK or i.MX 8M Mini EVK or i.MX 8ULP EVK or i.MX 6ULL EVK
 
 The commissioning process consists of the following main stages:
 
@@ -83,25 +85,26 @@ Step 1. Save the Wi-Fi SSID and password to a file.
 
 Step 2. Connecting to the Wi-Fi AP, Enabling BT, and Setting Up OTBR on the i.MX MPU Platform.
 
-#### For i.MX 93 FRDM / i.MX 93 EVK / i.MX 95 15x15 EVK + IW612 and i.MX 91 EVK / i.MX 91 QSB / i.MX 91 FRDM / i.MX 93W FRDM + IW610 platform:
+#### For i.MX 93 FRDM / i.MX 93 EVK / i.MX 95 FRDM / i.MX 8M Plus FRDM + IW612 and i.MX 91 EVK / i.MX 91 QSB / i.MX 91 FRDM / i.MX 93W FRDM + IW610 platform:
 
-For i.MX 93 EVK, it is essential to modify the fdtfile for it to work properly. Enter U-Boot mode and run the following commands to set the fdtfile, save the fdtfile setting, and boot the board.
+For the i.MX 93 EVK to work properly, you must modify the fdtfile setting. Enter U-Boot mode and run the following commands to set and save fdtfile, and then boot the board.
 
         u-boot=> print fdtfile
-        fdtfile=imx93-11x11-frdm.dtb
+        fdtfile=imx93-11x11-frdm-iw612.dtb
         u-boot=> fatls mmc 1
         u-boot=> fatls mmc 1
         35183104   Image
             64421   imx93-11x11-evk.dtb
-            50672   imx93-11x11-evk-ffu_gpio_irq.dtb
+            51217   imx93-11x11-evk-lpuart5-bt-115200-ffu-gpio-irq.dtb
             45915   imx93-11x11-frdm.dtb
+            47419   imx93-11x11-frdm-iw612.dtb
             ......
 
-        u-boot=> setenv fdtfile imx93-11x11-evk-ffu_gpio_irq.dtb
+        u-boot=> setenv fdtfile imx93-11x11-evk-lpuart5-bt-115200-ffu-gpio-irq.dtb
         u-boot=> saveenv
         Saving Environment to MMC... Writing to MMC(1)... OK
         u-boot=> print fdtfile
-        fdtfile=imx93-11x11-evk-ffu_gpio_irq.dtb
+        fdtfile=imx93-11x11-evk-lpuart5-bt-115200-ffu-gpio-irq.dtb
         u-boot=> boot
 
 Then set up by running the following commands:
@@ -137,7 +140,7 @@ Then set up by running the following commands:
 
 ##### Check SPI device
 
-**Note: The SPI device name may change on i.MX 93 FRDM, use the “ls /dev/spidev” command to check the specific SPI device name.**
+**Note: The SPI device name may change on i.MX devices, use the “ls /dev/spidev*” command to check the specific SPI device name.**
 
         $ ls /dev/spidev*
         /dev/spidev2.0
@@ -148,60 +151,28 @@ This means that you have to start the otbr-agent with the command "otbr-agent-iw
 
 ##### Check the GPIO device
 
-**Note: The GPIO device can change, you can use the "gpioinfo" command or "gpiodetect" command to determine gpio-reset-device and gpio-int-device.**
+**Note: GPIO devices may vary by platform. Use `gpioinfo` to determine `gpio-reset-device` and `gpio-int-device`.**
 
-###### Check gpiochip for i.MX 93 FRDM, i.MX 93 EVK, i.MX 91 EVK, i.MX 91 QSB, and i.MX 91 FRDM:
+###### Check gpiochip for i.MX 93 FRDM, i.MX 93 EVK, i.MX 91 EVK, i.MX 91 QSB, i.MX 91 FRDM, i.MX 95 FRDM, i.MX 8M Plus FRDM, and i.MX 93W FRDM:
 
-For example, in the following case, you need use "gpio-reset-device=/dev/gpiochip0" (whose line 1 is "IWxxx_NB_IND_RST_15_4" as shown by the output of gpioinfo) for the reset functionality. Similarly, use "gpio-int-device=/dev/gpiochip5" (whose line 10 is "IWxxx_NB_SPI_INT" as shown by the output of gpioinfo) for interrupt functionality. This means that you have to start the otbr-agent with the command "otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev0.0?gpio-reset-device=/dev/gpiochip0&gpio-int-device=/dev/gpiochip5&gpio-int-line=10&gpio-reset-line=1&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &"
+On platforms that use IW612 or IW610 for IEEE 802.15.4, use the following commands to look up the GPIO chip and line offset:
 
-        $ gpioinfo
-        gpiochip0 - 8 lines:
-            ...
-            line   1:       "IWxxx_NB_IND_RST_15_4" output consumer="SOC_THREAD_RESET"
-            ...
+- Run `gpioinfo IWxxx_NB_IND_RST_15_4` to determine `gpio-reset-device` and `gpio-reset-line`.
+- Run `gpioinfo IWxxx_NB_SPI_INT` to determine `gpio-int-device` and `gpio-int-line`.
 
-        gpiochip5 - 24 lines:
-            ...
-            line  10:       "IWxxx_NB_SPI_INT"      input consumer="THREAD_SOC_INT"
-            ...
+Use the reported chip name as `/dev/gpiochipN` for the device parameter and the reported line offset for the line parameter.
 
-In the following case, you need use "gpio-reset-device=/dev/gpiochip5" (whose I2C device address is 0-0020 as shown by the output of gpiodetect) for the reset functionality. Similarly, use gpio-int-device=/dev/gpiochip4 (whose I2C device address is 1-0022 as shown by the output of gpiodetect) for the interrupt functionality. This means that you have to start the otbr-agent with the command "otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev0.0?gpio-reset-device=/dev/gpiochip5&gpio-int-device=/dev/gpiochip4&gpio-int-line=10&gpio-reset-line=1&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &"
+For example, in the following case, you need use "gpio-reset-device=/dev/gpiochip5" and "gpio-reset-line=1" for the reset functionality. Similarly, use "gpio-int-device=/dev/gpiochip4" and "gpio-int-line=10" for interrupt functionality.
 
-        & gpiodetect
-        ...
-        gpiochip4 [1-0022] (24 lines)
-        gpiochip5 [0-0020] (8 lines)
-        ...
+        $ gpioinfo IWxxx_NB_IND_RST_15_4
+          gpiochip5 1     "IWxxx_NB_IND_RST_15_4" input
 
-###### Check gpiochip for i.MX 95 15x15 EVK, i.MX 95 FRDM, i.MX 95 FRDM PRO, i.MX 8M Plus FRDM, and i.MX 93W FRDM:
+        $ gpioinfo IWxxx_NB_SPI_INT
+          gpiochip4 10    "IWxxx_NB_SPI_INT"      input
 
-**A hardware config needed on i.MX 95 15x15 EVK: turn on the SW10 Pin1 to "ON", which enable the SPI CS for IW612.**
+If the [SPI device check](#check-spi-device) identifies `/dev/spidev2.0`, combine that path with these GPIO settings to start the otbr-agent with the command "otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev2.0?gpio-reset-device=/dev/gpiochip5&gpio-int-device=/dev/gpiochip4&gpio-int-line=10&gpio-reset-line=1&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &"
 
-For the i.MX 95 15x15 EVK board, you must only use "$ gpiodetect" to check the GPIO chips for reset and interrupt. The gpio-int-line=5 and gpio-reset-line=1 are fixed values. For example, in the following case, you must start the otbr-agent with the command "otbr-agent-iwxxx -I wpan0 -B mlan0 'spinel+spi:///dev/spidev0.0?gpio-reset-device=/dev/gpiochip0&gpio-int-device=/dev/gpiochip3&gpio-int-line=5&gpio-reset-line=1&spi-mode=0&spi-speed=1000000&spi-reset-delay=0' &"
-
-        & gpiodetect
-        ...
-        gpiochip0 [1-0020] (8 lines)             # gpio-reset-device
-        gpiochip3 [43840000.gpio] (32 lines)     # gpio-int-device
-        ...
-
-For the i.MX 95 FRDM board, use the below GPIOs and lines.
-    Interrupt GPIO :  gpiochip3 [43850000.gpio]   Interrupt line : line 8
-    Reset GPIO     :  gpiochip5 [1-0020]          Reset line     : line 1
-
-For the i.MX 95 FRDM PRO board, use the below GPIOs and lines.
-    Interrupt GPIO :  gpiochip3 [43850000.gpio]   Interrupt line : line 11
-    Reset GPIO     :  gpiochip6 [1-0020]          Reset line     : line 1
-
-For the i.MX 8M Plus FRDM board, use the below GPIOs and lines.
-    Interrupt GPIO :  gpiochip6 [0-0021]          Interrupt line : line 13
-    Reset GPIO     :  gpiochip6 [0-0021]          Reset line     : line 12
-
-For the i.MX 93W FRDM board, use the below GPIOs and lines.
-    Interrupt GPIO :  gpiochip2 [43830000.gpio]   Interrupt line : line 26
-    Reset GPIO     :  gpiochip1 [43820000.gpio]   Reset line     : line 28
-
-#### For i.MX 8M Mini EVK + 88W8987 + K32W platform or i.MX 8ULP EVK + IW416 + K32W platform:
+#### For i.MX 8M Mini EVK + 88W8987 + K32W or i.MX 8ULP EVK + IW612 + K32W or i.MX 95 19x19 EVK + AW693 + K32W platform:
 
         、、、
         ifconfig eth0 down
@@ -248,7 +219,7 @@ For i.MX 6ULL, it is mandatory to change fdt_file to setup WiFi and BT. Enter U-
 
     11 file(s), 0 dir(s)
 
-    => fdt_file=imx6ull-14x14-evk-btwifi.dtb
+    => setenv fdt_file imx6ull-14x14-evk-btwifi.dtb
     => saveenv
     Saving Environment to MMC... Writing to MMC(1)... OK
 
@@ -402,7 +373,7 @@ Load the Wi-Fi/BT firmware and set up BT:
 
 After setting up the network on both side platforms, run the example application on the end device.
 
-___[ELE](https://www.nxp.com/products/nxp-product-information/nxp-product-programs/edgelock-secure-enclave:EDGELOCK-SECURE-ENCLAVE) has been integrated into i.MX 9 series platform since the i.MX Matter 2023 Q3 release, so when you run example applications such as chip-lighting-app, nxp-thermostat-app, and others on i.MX 9 series platform, run "$ systemctl start nvm_daemon" to enable ELE (run once after each power up), and then run example applications.___
+___[ELE](https://www.nxp.com/products/nxp-product-information/nxp-product-programs/edgelock-secure-enclave:EDGELOCK-SECURE-ENCLAVE) has been integrated into i.MX 9 series platform since the i.MX Matter 2023 Q3 release and i.MX 8ULP EVK platform since the i.MX Matter 2026 Q4 release, so when you run example applications such as chip-lighting-app, nxp-thermostat-app, and others on i.MX 9 series or i.MX 8ULP EVK platfom, run "$ systemctl start nvm_daemon" to enable ELE (run once after each power up), and then run example applications.___
 
     # to run chip-lighting-app
     $ chip-lighting-app --wifi --ble-controller 0
@@ -554,7 +525,7 @@ Control and read status for nxp-media-app:
 
 ###### Control the imx-thread-br-app
 
-**The imx-thread-br-app only supports enabling the Thread Network when the interface is disabled.**
+**The imx-thread-br-app only support enable the Thread Network when the interface is disabled.**
 
     $ chip-tool threadborderroutermanagement read border-router-name 8888 1                      # BorderRouterName: NXP_iMX_OTBR-Agent
     $ chip-tool threadborderroutermanagement read border-agent-id 8888 1                         # BorderAgentID: 00112233445566778899AABBCCDDEEFF
