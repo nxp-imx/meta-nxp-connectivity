@@ -1,4 +1,4 @@
-# MCXW72 BLE + OpenThread RCP PRC
+# MCXW72 BLE + OpenThread RCP RFP
 
 This package is documented in three files:
 
@@ -11,43 +11,66 @@ This package is documented in three files:
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [What's New in PRC](#whats-new-in-prc)
-- [PRC Package Contents](#prc-package-contents)
-- [MCXW72 Firmware Programming](#mcxw72-firmware-programming)
-  - [Application firmware](#application-firmware)
-  - [NBU firmware](#nbu-firmware)
-- [Physical Wiring (MCXW72 LPUART1 with RTS/CTS, ROM ISP control)](#physical-wiring-mcxw72-lpuart1-with-rtscts-rom-isp-control)
-- [MCXW72 Debug Console](#mcxw72-debug-console)
-- [Linux Host: C Implementation](#linux-host-c-implementation)
-  - [Source Code Organization: Shared and Linux-Only](#source-code-organization-shared-and-linux-only)
-  - [Build the C Implementation](#build-the-c-implementation)
-  - [Run the C Implementation](#run-the-c-implementation)
-- [Manual Host Start-up](#manual-host-start-up)
-  - [Start btattach and otbr-agent](#start-btattach-and-otbr-agent)
-  - [Create a Thread Network](#create-a-thread-network)
-- [Host/Firmware Version Check](#hostfirmware-version-check)
-- [On-Wire Frame Format](#on-wire-frame-format)
-  - [Frame Layout](#frame-layout)
-  - [FCS Coverage](#fcs-coverage)
-  - [Channel Identifiers](#channel-identifiers)
-  - [Field Details](#field-details)
-  - [FCS Configuration](#fcs-configuration)
-  - [Buffer Sizes](#buffer-sizes)
-- [PRC QA Validation Status](#prc-qa-validation-status)
-  - [Host/Firmware Version Check](#hostfirmware-version-check-1)
-  - [systemd Services and Thread Network](#systemd-services-and-thread-network)
-  - [Matter Commissioning](#matter-commissioning)
-  - [Matter Controller Operation](#matter-controller-operation)
-  - [BLE and Thread Coexistence Stress](#ble-and-thread-coexistence-stress)
-  - [MCXW72 Firmware Update (ROM ISP)](#mcxw72-firmware-update-rom-isp)
-  - [Matter OTA](#matter-ota)
-  - [Observation](#observation)
-- [Related Documents](#related-documents)
+- [MCXW72 BLE + OpenThread RCP RFP](#mcxw72-ble--openthread-rcp-rfp)
+  - [Table of Contents](#table-of-contents)
+  - [Overview](#overview)
+  - [What's New in RFP](#whats-new-in-rfp)
+  - [RFP Package Contents](#rfp-package-contents)
+    - [Ready-to-use RFP: meta-nxp-connectivity](#ready-to-use-rfp-meta-nxp-connectivity)
+    - [Zephyr patch (optional rebuild)](#zephyr-patch-optional-rebuild)
+  - [Build the MCXW72 Firmware](#build-the-mcxw72-firmware)
+    - [Get the sources](#get-the-sources)
+    - [1. External crystal, standard](#1-external-crystal-standard)
+    - [2. Internal FRO32K, standard](#2-internal-fro32k-standard)
+    - [3. External crystal, diagnostic](#3-external-crystal-diagnostic)
+    - [4. Internal FRO32K, diagnostic](#4-internal-fro32k-diagnostic)
+    - [802.15.4 driver diagnostics](#802154-driver-diagnostics)
+    - [Build options summary](#build-options-summary)
+    - [Check the build](#check-the-build)
+  - [MCXW72 Firmware Programming](#mcxw72-firmware-programming)
+    - [Application firmware](#application-firmware)
+    - [NBU firmware](#nbu-firmware)
+  - [Physical Wiring (MCXW72 LPUART1 with RTS/CTS, ROM ISP control)](#physical-wiring-mcxw72-lpuart1-with-rtscts-rom-isp-control)
+    - [Overlays](#overlays)
+      - [LPUART0 reference overlay](#lpuart0-reference-overlay)
+  - [MCXW72 Debug Console](#mcxw72-debug-console)
+  - [Source Code and Linux Host Daemon (muxd)](#source-code-and-linux-host-daemon-muxd)
+    - [Source Code Organization: Shared, Zephyr-Only and Linux-Only](#source-code-organization-shared-zephyr-only-and-linux-only)
+      - [Shared sources (identical on Zephyr and Linux)](#shared-sources-identical-on-zephyr-and-linux)
+      - [Zephyr-only sources](#zephyr-only-sources)
+      - [Linux-only sources (i.MX93 host)](#linux-only-sources-imx93-host)
+    - [Build muxd](#build-muxd)
+    - [Run muxd](#run-muxd)
+  - [Manual Host Start-up](#manual-host-start-up)
+    - [Start btattach and otbr-agent](#start-btattach-and-otbr-agent)
+    - [Create a Thread Network](#create-a-thread-network)
+  - [Host/Firmware Version Check](#hostfirmware-version-check)
+  - [NBU Firmware Version Check](#nbu-firmware-version-check)
+    - [Origin of the EUI64](#origin-of-the-eui64)
+    - [Location in flash](#location-in-flash)
+    - [Procedure from the i.MX93](#procedure-from-the-imx93)
+    - [Notes](#notes)
+  - [On-Wire Frame Format](#on-wire-frame-format)
+    - [Frame Layout](#frame-layout)
+    - [FCS Coverage](#fcs-coverage)
+    - [Channel Identifiers](#channel-identifiers)
+    - [Field Details](#field-details)
+    - [FCS Configuration](#fcs-configuration)
+    - [Buffer Sizes](#buffer-sizes)
+  - [RFP QA Validation Status](#rfp-qa-validation-status)
+    - [Host/Firmware Version Check](#hostfirmware-version-check-1)
+    - [systemd Services and Thread Network](#systemd-services-and-thread-network)
+    - [Matter Commissioning](#matter-commissioning)
+    - [Matter Controller Operation](#matter-controller-operation)
+    - [BLE and Thread Coexistence Stress](#ble-and-thread-coexistence-stress)
+    - [MCXW72 Firmware Update (ROM ISP)](#mcxw72-firmware-update-rom-isp)
+    - [Matter OTA](#matter-ota)
+    - [Observation](#observation)
+  - [Related Documents](#related-documents)
 
 ## Overview
 
-This PRC package enables the MCXW72 to operate as an RCP connected to a Linux host over a single physical UART with HW flow control.
+This RFP package enables the MCXW72 to operate as an RCP connected to a Linux host over a single physical UART with HW flow control.
 
 The UART transports both:
 
@@ -56,85 +79,64 @@ The UART transports both:
 
 The provided `muxd` userspace daemon multiplexes and demultiplexes these logical interfaces over the physical UART. It opens the physical UART and creates two pseudo-terminals (PTYs). No kernel multiplexer module is required.
 
-## What's New in PRC
+## What's New in RFP
 
-Compared with EAR2:
+Compared with PRC:
 
-- **New wiring (breaking change)**: LPUART1 RX/TX move from PTB3/PTB2 to
-  PTC2/PTC3 (ROM ISP pins). RTS/CTS stay on PTB5/PTB4. Two extra wires
-  connect i.MX93 GPIOs to MCXW72 BOOT_CONFIG (PTA4) and RESET_b (PTD0). JP6
-  must be shorted on the FRDM-MCXW72. The EAR2 `zephyr.elf` does not work
-  with the PRC wiring: use the PRC `zephyr.elf`, `muxd`, `mcxw_isp` and
-  device tree together.
-- **Strict host/firmware version check**: `muxd` and the MCXW72 application
-  carry the same release version (`3.0.0-prc-rc1`). At start-up `muxd`
-  queries the MCXW72 version on the uart_mux control channel `0x03` and
-  refuses to start (exit code 3) if the versions differ or if the MCXW72
-  does not answer. The MCXW72 also logs the mismatch on its debug console.
-  See "Host/Firmware Version Check".
-- **NBU firmware version report**: the MCXW72 application reads the NBU
-  firmware version at boot and logs it on its debug console. `muxd` asks for
-  it on the control channel and prints it at start-up. This check is
-  informative only and never blocks `muxd`.
-- **systemd services**: `muxd`, `btattach`, `otbr-agent` and the Thread
-  network bring-up run as systemd services grouped in `mcxw72.target`,
-  started at boot. See "systemd Services" in `mcxw72-ble-ot-rcp-MATTER.md`.
-- **Backbone service**: `mcxw72-backbone.service` selects the `otbr-agent`
-  backbone before `otbr-agent` starts: Ethernet if a cable is plugged,
-  otherwise Wi-Fi (IW612 driver, `wpa_supplicant`, DHCP on `mlan0`).
-  See "Backbone Interface" in `mcxw72-ble-ot-rcp-MATTER.md`.
-- **Persistent Thread network**: the Thread network parameters are stored in
-  `/etc/mcxw72/thread.conf`. At every start the node joins the same Thread
-  network. The full active dataset is saved in
-  `/etc/mcxw72/thread-dataset.hex`. See "Thread Network Configuration" in `mcxw72-ble-ot-rcp-MATTER.md`.
-- **New `muxd` options**: `--link-dir DIR` publishes the PTYs at fixed paths
-  (`DIR/ble`, `DIR/thread`), `--version` prints the release version. The
-  services run `muxd` with `--sched 3` (COEX-SAFE scheduler).
-- **MCXW72 and host update over Matter OTA**: one Matter OTA image carries
-  the MCXW72 application, the NBU firmware and the `muxd`/`mcxw_isp`
-  sources. The requestor i.MX93 checks, builds, installs and flashes them,
-  checks BLE and Thread, and rolls back on failure. See "MCXW72 and Host
-  Update over Matter OTA" in `mcxw72-ble-ot-rcp-OTA.md`.
-- **NBU firmware**: updated `mcxw72_nbu_dyn_full.bin` with a BLE Link Layer
-  fix. The NBU version number is the same as in EAR2: identify the PRC
-  image by its MD5 checksum `c0174dc5236a2e86a9522b9e81b4cd52` (EAR2:
-  `75e91d7dfae1eeeb6877150faf4b4c8d`). Program it on every board.
-- **MCXW72 firmware update from the i.MX93**: the application and NBU
-  firmware are updated through the MCXW72 ROM bootloader (ISP mode) with the
-  new `mcxw_isp` host tool and `rblhost`. See "MCXW72 Firmware Update from
-  the i.MX93" in `mcxw72-ble-ot-rcp-OTA.md`.
-- **New `rblhost` Yocto recipe** (`rblhost/rblhost_0.3.0.bb` and
-  `rblhost-crates.inc`): builds `rblhost` v0.3.0, the NXP MCU ROM bootloader
-  host utility (Rust, blhost equivalent), from
-  https://github.com/nxp-mcuxpresso/rblhost and installs it as
-  `/usr/bin/rblhost`. It talks to the MCXW72 ROM ISP over `/dev/ttyLP4` at
-  115200 baud to erase and program the application and NBU flash. Add
-  `rblhost` to the i.MX93 image together with `mcxw72-ble-ot-mux`.
-- **Two ISP entry methods**:
-  - software request to the running application on the uart_mux OTA channel
-    `0x05`, no GPIO needed. The application calls the ROM API
-    `runBootloader()`.
-  - BOOT_CONFIG + RESET_b driven by two i.MX93 GPIOs, works whatever the
-    MCXW72 firmware state (empty, hung or corrupted).
-- **i.MX93 device tree**: GPIO_IO05/IO06 are also muxed as GPIO for
-  BOOT_CONFIG and RESET_b (`imx93-11x11-frdm-mcxw72-ble-ot-rcp.dts` and
-  `.dtb` updated).
-- **`mcxw72-ble-ot-mux` recipe**: also builds and installs `mcxw_isp`
-  (`/usr/sbin/mcxw_isp`), the systemd units, `/etc/default/mcxw72`,
-  `/etc/mcxw72/thread.conf`, `/etc/mcxw72/wpa_supplicant.conf`,
-  `/usr/sbin/mcxw72_thread_up.sh` and `/usr/sbin/mcxw72_backbone_up.sh`. The shared
-  sources (`src/shared/`) are unchanged.
-- **MCXW72 application**: version `3.0.0-prc-rc1`, with the software ISP
-  entry and the version answer enabled. BLE and OpenThread behavior is
-  unchanged.
+- **Source delivery**: the MCXW72 application sources are delivered as one
+  Zephyr git patch,
+  `0001-mcxw72-ble-ot-rcp-mux-nxp-v4.5.0-rc2.patch`,
+  applied on the NXP Zephyr downstream release `nxp-v4.5.0-rc2`. See "Build the
+  MCXW72 Firmware". The sample is `samples/net/openthread/ble_ot_rcp_mux`.
+- **Release version**: `4.5.0-rc2-rfp2`, derived from the Zephyr downstream
+  release and the RFP drop number. Firmware, `VERSION` and `muxd` must match.
+- **NBU firmware**: new `mcxw72_nbu_dyn_full.bin` from the NBU 26.12.00
+  release (MD5 `d60a3262b8253130d5ab234620542ae4`). Program it on every board.
+- **IEEE 802.15.4 driver fixes**: the CCA waiter is released when the PHY
+  aborts a sequence (no stuck RCP); TX and CCA confirm waits are bounded and
+  report a diagnostic on timeout; the generated EUI-64 is kept across resets.
+- **Clock**: internal FRO32K is the default 32 kHz source.
+- **Debug build**: optional diagnostic overlay for radio debugging.
+- **NBU version check**: the MCXW72 application and `muxd` compare the
+  running NBU firmware with the NBU of the release. See "NBU Firmware
+  Version Check".
 
-## PRC Package Contents
+## RFP Package Contents
+
+The RFP has two parts:
+
+1. **Ready-to-use RFP**: the `meta-nxp-connectivity` Yocto layer. It
+   contains the three MCXW72 binaries and the i.MX93 host side. Program
+   the three binaries on the MCXW72, build the i.MX93 image and deploy the
+   host side. No MCXW72 build is needed.
+2. **Zephyr patch**, delivered separately: to rebuild the MCXW72
+   application binaries on the NXP Zephyr downstream (see "Build the
+   MCXW72 Firmware").
+
+### Ready-to-use RFP: meta-nxp-connectivity
+
+Branch `imx_matter_2026_q3-mcxw72-rcp-ble` of `meta-nxp-connectivity`:
+
+https://github.com/nxp-imx/meta-nxp-connectivity/tree/imx_matter_2026_q3-mcxw72-rcp-ble
+
+```bash
+git clone -b imx_matter_2026_q3-mcxw72-rcp-ble https://github.com/nxp-imx/meta-nxp-connectivity.git
+```
+
+Content of `meta-nxp-connectivity-examples/recipes-imx/mcxw72-ble-ot-mux/files/`:
+
+MCXW72 binaries (`mcxw72_binaries/`), to program on the MCXW72 (see
+"MCXW72 Firmware Programming"):
 
 - `zephyr.elf`: MCXW72 application firmware for boards using the internal FRO32K (no external 32 kHz crystal). Program using J-Link.
 - `zephyr.bin`: same application firmware as a raw binary, for `rblhost write-memory` from the i.MX93.
 - `mcxw72_nbu_dyn_full.bin`: MCXW72 dynamic NBU firmware (MD5
-  `c0174dc5236a2e86a9522b9e81b4cd52`).
+  `d60a3262b8253130d5ab234620542ae4`).
+
+i.MX93 host side, built with the i.MX93 image:
+
 - `mux daemon`: C implementation of the Linux host UART multiplexer daemon.
+- `mcxw_isp`: Linux host tool that puts the MCXW72 into ROM ISP mode for firmware update with `rblhost`.
 - `systemd/`: systemd units (`mcxw72.target`, `mcxw72-muxd.service`,
   `mcxw72-btattach.service`, `mcxw72-otbr.service`, `mcxw72-thread.service`,
   `mcxw72-backbone.service`), `mcxw72.default` (`/etc/default/mcxw72`),
@@ -143,7 +145,176 @@ Compared with EAR2:
   `mcxw72_backbone_up.sh`.
 - `VERSION`: release version shared by `muxd`, `mcxw_isp` and the MCXW72
   application.
-- `mcxw_isp`: Linux host tool that puts the MCXW72 into ROM ISP mode for firmware update with `rblhost`.
+
+### Zephyr patch (optional rebuild)
+
+- `0001-mcxw72-ble-ot-rcp-mux-nxp-v4.5.0-rc2.patch`: Zephyr sources of the
+  MCXW72 application, applied on the NXP Zephyr downstream release
+  `nxp-v4.5.0-rc2`, to rebuild `zephyr.elf` and `zephyr.bin` (see "Build
+  the MCXW72 Firmware"). Not part of `meta-nxp-connectivity`.
+
+## Build the MCXW72 Firmware
+
+The delivered `zephyr.elf` and `zephyr.bin` are the default build (internal
+FRO32K, standard configuration). Rebuild only to change the 32 kHz clock or
+to enable diagnostics.
+
+### Get the sources
+
+Prerequisites: a Zephyr development environment (west, Zephyr SDK, Python
+requirements) as described in the
+[Zephyr Getting Started Guide](https://docs.zephyrproject.org/latest/develop/getting_started/index.html).
+
+Create a west workspace from the NXP Zephyr SDK manifest
+([nxp-zephyr/nxp-zsdk](https://github.com/nxp-zephyr/nxp-zsdk), which pulls
+[nxp-zephyr/nxp-zephyr](https://github.com/nxp-zephyr/nxp-zephyr) as the
+`zephyr` repository) on release `nxp-v4.5.0-rc2`, then apply the patch on
+the `zephyr` repository.
+
+Host packages (Ubuntu): `git`, `cmake`, `ninja-build`, `python3-venv`,
+`python3-pip`, `device-tree-compiler`, `wget`, `xz-utils`. Create a Python
+virtual environment and install west:
+
+```bash
+python3 -m venv ~/mcxw72_venv
+source ~/mcxw72_venv/bin/activate
+pip install west
+```
+
+Create the workspace, apply the patch, install the Python requirements and
+the Zephyr SDK:
+
+```bash
+west init -m https://github.com/nxp-zephyr/nxp-zsdk.git --mr nxp-v4.5.0-rc2 mcxw72_ws
+cd mcxw72_ws
+west update
+west blobs fetch hal_nxp
+cd zephyr
+git am /path/to/0001-mcxw72-ble-ot-rcp-mux-nxp-v4.5.0-rc2.patch
+cd ..
+west packages pip --install
+west sdk install
+```
+
+`west sdk install` downloads the Zephyr SDK (toolchains) when it is not
+already installed. In every new shell, run
+`source ~/mcxw72_venv/bin/activate` before `west`.
+
+`git am` must end without error. On conflict, run `git am --abort` and check
+that the workspace is on `nxp-v4.5.0-rc2`. The build commands below run from
+the workspace top directory (`mcxw72_ws`).
+
+Four builds are available: internal FRO32K (default) or external 32.768 kHz
+crystal, each with the standard configuration (`prj.conf`) or the diagnostic
+configuration (`prj.conf` + `overlay-diag.conf`).
+
+| # | 32 kHz clock               | Configuration | Build directory                    |
+|---|----------------------------|---------------|------------------------------------|
+| 1 | External crystal           | Standard      | `build_ble_ot_rcp_mux_xtal`        |
+| 2 | Internal FRO32K (default)  | Standard      | `build_ble_ot_rcp_mux`             |
+| 3 | External crystal           | Diagnostic    | `build_ble_ot_rcp_mux_xtal_diag`   |
+| 4 | Internal FRO32K (default)  | Diagnostic    | `build_ble_ot_rcp_mux_diag`        |
+
+The internal FRO32K and the software ISP entry (`CONFIG_APP_ISP_SW_ENTRY`)
+are enabled in `prj.conf`. With `CONFIG_APP_USE_INTERNAL_FRO32K` the
+sample `CMakeLists.txt` applies `frdm_mcxw72_internal_fro32k_xtal.overlay`.
+The overlay is selected before Kconfig runs, so the crystal build must
+disable the FRO32K on the command line (`-DCONFIG_APP_USE_INTERNAL_FRO32K=n`),
+not in a configuration file.
+
+### 1. External crystal, standard
+
+From the west workspace top directory, board with an external 32.768 kHz
+crystal (FRDM-MCXW72 EVK):
+
+```bash
+west build -p -b frdm_mcxw72 zephyr/samples/net/openthread/ble_ot_rcp_mux \
+    -d build_ble_ot_rcp_mux_xtal \
+    -- -DCONFIG_APP_USE_INTERNAL_FRO32K=n
+```
+
+### 2. Internal FRO32K, standard
+
+Board without an external 32.768 kHz crystal (internal FRO32K). This is the
+default build and the `zephyr.elf` delivered in the package:
+
+```bash
+west build -p -b frdm_mcxw72 zephyr/samples/net/openthread/ble_ot_rcp_mux \
+    -d build_ble_ot_rcp_mux
+```
+
+The overlay sets `osc32k-mode` to disabled, which makes the HAL define
+`gBoardUseFro32k_d=1`. `CONFIG_APP_USE_INTERNAL_FRO32K` adds
+`src/clock_fro32k.c`, which selects the FRO32K and disables the crystal
+oscillator so that the NBU trims the FRO32K.
+
+### 3. External crystal, diagnostic
+
+```bash
+west build -p -b frdm_mcxw72 zephyr/samples/net/openthread/ble_ot_rcp_mux \
+    -d build_ble_ot_rcp_mux_xtal_diag \
+    -- -DCONFIG_APP_USE_INTERNAL_FRO32K=n \
+       -DEXTRA_CONF_FILE=overlay-diag.conf
+```
+
+### 4. Internal FRO32K, diagnostic
+
+```bash
+west build -p -b frdm_mcxw72 zephyr/samples/net/openthread/ble_ot_rcp_mux \
+    -d build_ble_ot_rcp_mux_diag \
+    -- -DEXTRA_CONF_FILE=overlay-diag.conf
+```
+
+`overlay-diag.conf` adds the shell on the debug console, a periodic
+thread analyzer report (stack peaks and CPU load), debug logs compiled in
+and enabled per module at runtime, OpenThread DEBG logs, a 32 KB log buffer
+and deeper HCI and network queues. RAM use is about 70 % (49 % with
+`prj.conf` only). `prj.conf` is not changed.
+
+### 802.15.4 driver diagnostics
+
+`CONFIG_IEEE802154_MCXW_DIAG` instruments the waits of the 802.15.4 driver
+for the NBU TX and CCA confirms: unexpected confirm sequences and requests
+refused by the NBU are logged, and in the default measure mode the confirm
+latency and outcome counters are logged every 10 s
+(`CONFIG_IEEE802154_MCXW_DIAG_PERIOD_S`). `CONFIG_IEEE802154_MCXW_DIAG_PROOF`
+logs instead every 200 ms while a request is pending. It is not enabled by
+`overlay-diag.conf` and needs no change in the NBU firmware. Add it to any
+of the four builds, for example the internal FRO32K diagnostic build:
+
+```bash
+west build -p -b frdm_mcxw72 zephyr/samples/net/openthread/ble_ot_rcp_mux \
+    -d build_ble_ot_rcp_mux_diag \
+    -- -DEXTRA_CONF_FILE=overlay-diag.conf \
+       -DCONFIG_IEEE802154_MCXW_DIAG=y
+```
+
+### Build options summary
+
+| Option (after `--`)                     | Effect                                                    |
+|-----------------------------------------|-----------------------------------------------------------|
+| none                                    | Internal FRO32K, software ISP entry, standard logs        |
+| `-DCONFIG_APP_USE_INTERNAL_FRO32K=n`    | External 32.768 kHz crystal, FRO32K overlay not applied   |
+| `-DEXTRA_CONF_FILE=overlay-diag.conf`   | Shell, thread analyzer, debug logs, deeper queues         |
+| `-DCONFIG_IEEE802154_MCXW_DIAG=y`       | 802.15.4 driver TX/CCA confirm diagnostics                |
+| `-DCONFIG_IEEE802154_MCXW_DIAG_PROOF=y` | With the above: log every 200 ms while a request is pending |
+| `-DCONFIG_APP_NBU_VERSION_STRICT=y`     | BLE and Thread disabled when the NBU is not the expected one |
+| `-DCONFIG_APP_NBU_EXPECTED_VERSION=\"\"` | No NBU version check                                      |
+
+`-DEXTRA_DTC_OVERLAY_FILE=frdm_mcxw72_internal_fro32k_xtal.overlay`,
+`-DCONFIG_APP_USE_INTERNAL_FRO32K=y` and `-DCONFIG_APP_ISP_SW_ENTRY=y` are
+no longer needed: they are the defaults. Always build with `-p` when the
+32 kHz clock option changes, because its value is kept in the CMake cache.
+
+### Check the build
+
+Check which UART the build uses before flashing:
+
+```bash
+grep -E "zephyr,(console|uart-mux)" build_ble_ot_rcp_mux/zephyr/zephyr.dts
+```
+
+`serial@38000` is LPUART0, `serial@39000` is LPUART1.
 
 ## MCXW72 Firmware Programming
 
@@ -157,6 +328,12 @@ g
 exit
 ```
 
+Or from a build directory:
+
+```bash
+west flash -d build_ble_ot_rcp_mux --runner jlink
+```
+
 ### NBU firmware
 
 Program `mcxw72_nbu_dyn_full.bin` by following the official Zephyr FRDM-MCXW72 NBU flashing procedure:
@@ -167,6 +344,9 @@ The MCXW72 application logs the NBU firmware version at boot on its debug
 console (`NBU firmware version: <x.y.z> build: <n> tag: <tag> variant: <variant>
 type: <type> sha: <sha>`). `muxd` prints the same string at start-up
 (`[muxd] MCXW72 NBU ...`).
+
+The NBU firmware must support both BLE and 802.15.4. It is not flashed by
+`west flash`.
 
 ## Physical Wiring (MCXW72 LPUART1 with RTS/CTS, ROM ISP control)
 
@@ -183,7 +363,8 @@ BOOT_CONFIG and RESET_b.
 | 4 | LPUART1_CTS_b | PTB4 | J5 SDA              | 5 (GPIO_IO03)    | LPUART5_RTS_B          | Mux flow control   |
 | 5 | BOOT_CONFIG   | PTA4 | J4-3 (SWO/BOOT_CFG) | 29 (GPIO_IO05)   | GPIO2_IO05, push-pull  | High at reset: ISP |
 | 6 | RESET_b       | PTD0 | J3-3 (RESET)        | 31 (GPIO_IO06)   | GPIO2_IO06, open drain | Reset pulse        |
-| - | GND           |      | J6 GND              | 6                | GND                    |                    |6
+| - | GND           |      | J6 GND              | 6                | GND                    |                    |
+
 - Short JP6 on the FRDM-MCXW72: the MCU-Link VCOM is disconnected from
   PTC2/PTC3 and the i.MX93 owns the link. Open JP6 (and disconnect wires 1-2)
   to use `blhost` from a PC over the MCU-Link VCOM.
@@ -197,6 +378,38 @@ BOOT_CONFIG and RESET_b.
   provided by the kernel recipe in
   `meta-nxp-connectivity/meta-nxp-otbr/recipes-kernel/linux/files/dts/`.
 - On a customer platform, the Linux UART device name depends on the hardware.
+
+### Overlays
+
+With the default overlay, the two UARTs of the MCXW72 have separate roles:
+
+- LPUART0 (PTA16/PTA17, J5 RX/TX): debug console, shell and logs.
+- LPUART1 (RX/TX PTC2/PTC3, RTS/CTS PTB5/PTB4): uart_mux channel to `muxd`
+  on the i.MX93.
+
+Overlay files in `boards/`:
+
+- `boards/frdm_mcxw72.overlay`: uart_mux on LPUART1 with RTS/CTS, the wiring
+  above. This is the overlay used by every build and by the delivered
+  `zephyr.elf`.
+- `boards/frdm_mcxw72_LPUART0.overlay`: reference only, not built and not
+  supported. See below.
+
+#### LPUART0 reference overlay
+
+`boards/frdm_mcxw72_LPUART0.overlay` is not applied by the build. It is
+delivered to show what changes when uart_mux moves from LPUART1 to LPUART0.
+Compare it with `boards/frdm_mcxw72.overlay`:
+
+| Item                | `frdm_mcxw72.overlay`          | `frdm_mcxw72_LPUART0.overlay` |
+|---------------------|--------------------------------|-------------------------------|
+| uart_mux UART       | LPUART1 (`serial@39000`)       | LPUART0 (`serial@38000`)      |
+| RX/TX pins          | PTC2/PTC3 (ROM ISP pins)       | PTA16/PTA17 (J5 RX/TX)        |
+| Flow control        | RTS/CTS on PTB5/PTB4           | none                          |
+| Baud rate           | 921600                         | 921600                        |
+| Debug console       | LPUART0, external USB-UART     | J14 MCU-Link VCOM             |
+| `lpi2c1`            | disabled (frees PTB4/PTB5)     | unchanged                     |
+| `muxd` option       | default (CRTSCTS)              | would need `--no-flow`        |
 
 ## MCXW72 Debug Console
 
@@ -214,7 +427,41 @@ external 3.3 V USB-UART adapter (for example FTDI TTL-232R-3V3).
   from USB.
 - Use 3.3 V logic levels only, a 5 V adapter can damage the MCXW72.
 
-## Linux Host: C Implementation
+- On the host: `minicom -D /dev/ttyUSB0 -b 115200` (adjust the device).
+- Logs are also sent to RTT (`CONFIG_LOG_BACKEND_RTT`), readable through the
+  J-Link without the adapter.
+- Diagnostic builds only, shell commands:
+
+| Command                | Description                                    |
+|------------------------|------------------------------------------------|
+| `rcp report`           | Show the thread analyzer report interval       |
+| `rcp report <1..3600>` | Set the report interval in seconds (boot: 60)  |
+| `rcp report off`       | Stop the periodic report                       |
+| `rcp report now`       | Print one report immediately                   |
+| `rcp otlog [<level>]`  | Show or set the OpenThread log level (`crit`, `warn`, `note`, `info`, `debg`) |
+| `rcp nbu`              | NBU firmware version read at boot              |
+| `kernel thread stacks` | Stack usage of every thread                    |
+| `log enable dbg <mod>` | Enable debug logs of one module                |
+
+  Enable debug logs on one module at a time: debug logs on the Bluetooth
+  host or HCI driver modules can overflow the HCI RX queue.
+
+  Diagnostic builds compile every module at debug level, including the
+  OpenThread stack and the application modules. All of them start at INFO:
+  the shell and RTT log backends start at INFO
+  (`CONFIG_SHELL_BACKEND_SERIAL_LOG_LEVEL_INF`,
+  `CONFIG_LOG_RUNTIME_DEFAULT_LEVEL=3`), and `main.c` sets the OpenThread
+  stack to INFO. `log status` shows the current and built-in level of each
+  module. Debug logs are enabled at runtime:
+
+  - `log enable dbg <module>` for one Zephyr module, `log enable inf
+    <module>` to go back. `log status` lists the module names, for example
+    `ieee802154_mcxw`, `net_otPlat_radio`, `net_openthread_platform`,
+    `ot_rcp_transport`, `hci_transport`, `uart_mux_port`, `ble_coex`,
+    `bt_hci_raw`, `bt_driver`.
+  - `rcp otlog debg` for the OpenThread stack, `rcp otlog info` to go back.
+
+## Source Code and Linux Host Daemon (muxd)
 
 This package ships a C implementation of the daemon. It implements the on-wire frame format and communicates with the `uart_mux` firmware on the MCXW72. RTS/CTS (CRTSCTS) is enabled by default and is required with this firmware, so do not pass `--no-flow`. Other options include `--crc-init0` and `--replay`. A native or cross-compilation C toolchain is required.
 
@@ -229,7 +476,7 @@ Physical UART <--------> | UART                                         |    |
                          +----------------------------------------------------+
 ```
 
-### Source Code Organization: Shared and Linux-Only
+### Source Code Organization: Shared, Zephyr-Only and Linux-Only
 
 The protocol logic is written once and compiled on both sides of the UART. The
 MCXW72 firmware (Zephyr) and the i.MX93 daemon (`muxd`, Linux) build the
@@ -272,6 +519,34 @@ supplied `zephyr.elf`. On the Linux side, the same sources are shipped in
 built into `zephyr.elf`, and a change on the Linux side only can break the
 communication with the MCXW72.
 
+Zephyr location of the shared sources (after applying the patch):
+`subsys/uart_mux/uart_mux.c`, `subsys/uart_mux/uart_mux_int.h` and
+`samples/net/openthread/ble_ot_rcp_mux/shared/`. They are identical to the
+recipe `src/shared/`: a change must be made in both copies.
+
+#### Zephyr-only sources
+
+Provided by the Zephyr patch. Located in `samples/net/openthread/ble_ot_rcp_mux/` unless noted.
+
+| File | Role |
+|---|---|
+| `src/port_zephyr.c` / `src/port_zephyr.h` | Zephyr OS port: LPUART1 driver, work queues, locks, feeds `uart_mux` |
+| `src/hci_transport.c` | Connects the BLE channel to the Zephyr raw HCI controller |
+| `src/ot_rcp_transport.c` | Connects the Thread channel to the OpenThread RCP (Spinel HDLC) |
+| `src/main.c` | Application start-up: initializes uart_mux, the bridges and both stacks |
+| `src/ble_coex.c` / `src/ble_coex.h` | BLE/802.15.4 radio coexistence helpers |
+| `src/clock_fro32k.c` | Internal FRO32K clock setup (boards without a 32 kHz crystal) |
+| `src/nxp_vendor_hook.cpp` | NXP OpenThread vendor Spinel hooks |
+| `src/isp_request.c` | Software ISP entry: "enter ISP" request on the OTA channel, ACK, ROM API `runBootloader()` (`CONFIG_APP_ISP_SW_ENTRY`) |
+| `src/version_request.c` | Version answer on the control channel: compares the host version, logs a mismatch, answers the NBU version request (`CONFIG_APP_VERSION_QUERY`) |
+| `src/nbu_info.c` / `src/nbu_info.h` | Reads the NBU firmware version at boot with `PLATFORM_GetNbuInfo()` and logs it (`CONFIG_APP_NBU_INFO`) |
+| `VERSION` | Application version (`APP_VERSION_STRING`), must match the recipe `VERSION` |
+| `src/rcp_shell.c` | Diagnostic builds only: `rcp report`, `rcp otlog` and `rcp nbu` shell commands, periodic thread analyzer report |
+| `CMakeLists.txt`, `Kconfig`, `prj.conf` | Build and configuration of the sample |
+| `overlay-diag.conf` | Diagnostic configuration: shell, diagnostics, larger logs and queues |
+| `boards/*.overlay`, `frdm_mcxw72_internal_fro32k_xtal.overlay` | Pin mux and FRO32K variants |
+| `subsys/uart_mux/CMakeLists.txt`, `subsys/uart_mux/Kconfig` | Zephyr build glue for the shared `uart_mux.c` |
+
 #### Linux-only sources (i.MX93 host)
 
 | File | Role |
@@ -284,7 +559,7 @@ communication with the MCXW72.
 | `VERSION` | Release version compiled into `muxd` and `mcxw_isp` |
 | `systemd/*` | systemd units, `/etc/default/mcxw72`, `thread.conf`, `wpa_supplicant.conf`, `mcxw72_thread_up.sh` and `mcxw72_backbone_up.sh` |
 
-### Build the C Implementation
+### Build muxd
 
 The C daemon is split into a thin wire-up (`src/muxd.c`), a Linux OS port
 (`src/port_linux.c`), and the shared wire-protocol logic (`src/shared/`). Use
@@ -294,7 +569,7 @@ the supplied Makefile to build all of them:
 make
 ```
 
-### Run the C Implementation
+### Run muxd
 
 On the i.MX93 image, the systemd services start `muxd`, `btattach` and
 `otbr-agent` at boot (see "systemd Services" in `mcxw72-ble-ot-rcp-MATTER.md`). Stop them before running
@@ -324,9 +599,10 @@ use `--link-dir` to get fixed paths.
 |---|---|
 | `--uart <dev>` | Physical UART to the MCXW72 (`/dev/ttyLP4`) |
 | `--baud N` | Baud rate (default 921600) |
-| `--no-flow` | Disable RTS/CTS (2-wire overlay only) |
+| `--no-flow` | Disable RTS/CTS. Not used with this firmware |
 | `--sched N` | Egress scheduler profile: `0` STRICT BLE>Thread (default), `1` WRR 3:1, `2` STRICT Thread>BLE, `3` COEX-SAFE WRR BLE:Thread 2:1 (recommended for BLE and Thread traffic at the same time) |
 | `--link-dir DIR` | Create `DIR/ble` and `DIR/thread` links to the PTYs, then `DIR/ready`. They are removed when `muxd` stops |
+| `--strict-nbu` | Exit with code 4 when the NBU is not the expected one or its version is unknown (see "NBU Firmware Version Check") |
 | `--version` | Print the release version and exit |
 | `-v` | Verbose logs |
 
@@ -385,14 +661,20 @@ To set fixed parameters, replace `dataset init new` with `dataset channel`,
 next boot: the persistent network is described in "Thread Network
 Configuration" in `mcxw72-ble-ot-rcp-MATTER.md`.
 
+```bash
+btattach -B /dev/pts/0 -P h4 &
+otbr-agent -I wpan0 -B <backbone> \
+    'spinel+hdlc+uart:///dev/pts/1?uart-baudrate=921600' trel://<backbone> &
+```
+
 ## Host/Firmware Version Check
 
 `muxd`, `mcxw_isp` and the MCXW72 application are built from the same
-release version, `3.0.0-prc-rc1`. Before starting the mux, `muxd` sends a
+release version, `4.5.0-rc2-rfp2`. Before starting the mux, `muxd` sends a
 version request on the control channel `0x03` and compares the answer:
 
 ```text
-[muxd] MCXW72 version 3.0.0-prc-rc1 matches
+[muxd] MCXW72 version 4.5.0-rc2-rfp2 matches
 ```
 
 If the versions differ, or if the MCXW72 does not answer (application from
@@ -411,7 +693,7 @@ have the same version. There is no option to bypass the check.
 | Request (host to MCXW72) | `'V' 'E' 'R' 0x01` + host version string |
 | Answer (MCXW72 to host) | `'V' 'E' 'R' 0x81` + status (`0` no host version, `1` match, `2` mismatch) + MCXW72 version string |
 | NBU request (host to MCXW72) | `'V' 'E' 'R' 0x02` |
-| NBU answer (MCXW72 to host) | `'V' 'E' 'R' 0x82` + status (`0` NBU version read, `1` not available) + NBU version string |
+| NBU answer (MCXW72 to host) | `'V' 'E' 'R' 0x82` + status (`0` expected NBU, `1` not available, `2` unexpected NBU, `3` unexpected NBU, BLE and Thread blocked) + NBU version string |
 
 After the version check, `muxd` asks for the NBU firmware version and prints
 it:
@@ -423,6 +705,42 @@ it:
 If the MCXW72 does not answer this request (application from an older
 release), `muxd` prints `[muxd] MCXW72 NBU unknown (no answer)` and starts
 normally.
+
+## NBU Firmware Version Check
+
+The MCXW72 application is built with the NBU version of the release,
+`CONFIG_APP_NBU_EXPECTED_VERSION="1.9.41 d8d0a414cd25fe28"`
+(`<major>.<minor>.<patch>`, optionally followed by a space and the 16-digit
+NBU sha). At boot it compares it with the version read from the NBU:
+
+```text
+NBU version 1.9.41 d8d0a414cd25fe28 matches
+```
+
+On a difference it logs
+`NBU version mismatch: running <x.y.z sha>, expected <x.y.z sha>`. An empty
+`CONFIG_APP_NBU_EXPECTED_VERSION` disables the check.
+
+| Firmware option | NBU different from the expected one |
+|---|---|
+| default | Error logged, BLE and Thread run normally. The NBU answer status is `2` |
+| `CONFIG_APP_NBU_VERSION_STRICT=y` | Error logged (`unexpected NBU firmware: BLE and Thread disabled`). The THREAD (`0x01`) and BLE (`0x02`) mux channels are blocked. The control channel (`0x03`) and the OTA channel (`0x05`) stay open, so the version query and the software ISP entry still work to flash the right NBU. The NBU answer status is `3` |
+
+On the host, `muxd` prints the result of the NBU answer:
+
+| NBU answer | `muxd` default | `muxd --strict-nbu` |
+|---|---|---|
+| `0` expected NBU | `[muxd] MCXW72 NBU <version> matches`, starts | same |
+| `1` not available, or no answer | Warning, starts | Error, exits with code 4 |
+| `2` unexpected NBU | Warning, starts | Error, exits with code 4 |
+| `3` BLE and Thread blocked | Error, exits with code 4 | same |
+
+On exit code 4, `muxd` prints `Flash the NBU firmware delivered with release
+<version> (mcxw72_nbu_dyn_full.bin). muxd does not start.` systemd does not
+restart `muxd` on exit code 4 (`RestartPreventExitStatus=3 4`). Flash the
+NBU of the release (see "NBU firmware" and `mcxw72-ble-ot-rcp-OTA.md`), then
+`systemctl restart mcxw72.target`. To use `--strict-nbu` with systemd, add it
+to `MUXD_OPTS` in `/etc/default/mcxw72`.
 
 ## On-Wire Frame Format
 
@@ -470,7 +788,7 @@ Start SYNC | CHANNEL | FLAGS | LENGTH | PAYLOAD | FCS16 | End SYNC
 
 ### FCS Configuration
 
-For this PRC package, the default FCS configuration used by the supplied `muxd` implementation is:
+For this RFP package, the default FCS configuration used by the supplied `muxd` implementation is:
 
 | Parameter | Value |
 |---|---|
@@ -493,29 +811,31 @@ use the same values:
 | `SPINEL_BRIDGE_FRAME_MAX` | `spinel_bridge.h` | 2048 | Maximum Spinel/HDLC frame on the Thread channel. |
 | `HCI_BRIDGE_FRAME_MAX` | `hci_bridge.h` | 512 | H4 assembler bound for BLE HCI and ISO traffic, including margin. |
 
-## PRC QA Validation Status
+## RFP QA Validation Status
 
-The PRC release was evaluated using the following QA test scenarios.
+The RFP release was evaluated using the following QA test scenarios.
 
 ### Host/Firmware Version Check
 
 | Test | Result |
 |---|---|
-| Same version on host and MCXW72: `muxd` starts | Test Pass|
-| Different version on the MCXW72: `muxd` exits with code 3 | Test Pass|
+| Same version on host and MCXW72: `muxd` starts | to be updated by QA |
+| Different version on the MCXW72: `muxd` exits with code 3 | to be updated by QA |
+| Release NBU: MCXW72 logs `NBU version ... matches`, `muxd` logs `MCXW72 NBU ... matches` | to be updated by QA |
+| Strict build with a wrong expected NBU: BLE and Thread blocked, `muxd` exits with code 4, ISP entry and reflash still work | to be updated by QA |
 
 ### systemd Services and Thread Network
 
 | Test | Result |
 |---|---|
-| After boot, `mcxw72.target` active, `hci0` UP, Thread attached | Test Pass (Needed to provide permission to files)|
-| After `systemctl restart mcxw72.target` or reboot, same Thread network | Test Pass|
+| After boot, `mcxw72.target` active, `hci0` UP, Thread attached | to be updated by QA |
+| After `systemctl restart mcxw72.target` or reboot, same Thread network | to be updated by QA |
 
 ### Matter Commissioning
 
 | Test | Result |
 |---|---|
-| Commissioning success rate | Test Pass 100% on 250 iterations , Avg Commissioning Time - 12-15 secs|
+| Commissioning success rate | to be updated by QA |
 
 ### Matter Controller Operation
 
@@ -523,9 +843,9 @@ After successful commissioning:
 
 | Test | Result |
 |---|---|
-| Device remains in the Matter fabric | Test Pass with 24 Hrs Test|
-| Read and write operations | Test Pass|
-| Fast and large attribute reads | Test Pass|
+| Device remains in the Matter fabric | to be updated by QA |
+| Read and write operations | to be updated by QA |
+| Fast and large attribute reads | to be updated by QA |
 
 ### BLE and Thread Coexistence Stress
 
@@ -541,23 +861,23 @@ arbitration in the NBU.
 
 | Test | Result |
 |---|---|
-| BLE commissioning of a new device while commissioned devices exchange Matter commands over Thread | Test Pass|
-| BLE scan of 20 s during a ping every 100 ms over Thread (reference) | Ping Losses observed around 35%|
-| BLE scan of 20 s during large pings (`ping -s 1000`) over Thread | Ping Losses observed around 65%|
+| BLE commissioning of a new device while commissioned devices exchange Matter commands over Thread | to be updated by QA |
+| BLE scan of 20 s during a ping every 100 ms over Thread (reference) | to be updated by QA |
+| BLE scan of 20 s during large pings (`ping -s 1000`) over Thread | to be updated by QA |
 
 ### MCXW72 Firmware Update (ROM ISP)
 
 | Test | Result |
 |---|---|
-| ISP entry with `mcxw_isp --method sw`, `rblhost get-property 1` answers | Test Pass|
-| ISP entry with `mcxw_isp` (pin), `rblhost get-property 1` answers | Test Pass|
-| Application boot after `rblhost reset`, BLE, Thread and Matter functional | Test Pass|
+| ISP entry with `mcxw_isp --method sw`, `rblhost get-property 1` answers | to be updated by QA |
+| ISP entry with `mcxw_isp` (pin), `rblhost get-property 1` answers | to be updated by QA |
+| Application boot after `rblhost reset`, BLE, Thread and Matter functional | to be updated by QA |
 
 ### Matter OTA
 
 | Test | Result |
 |---|---|
-| OTA update of MCXW72 application, NBU and host binaries, BLE and Thread functional | Test Pass Over The Air Transfer within 10-15 secs Update around a minute |
+| OTA update of MCXW72 application, NBU and host binaries, BLE and Thread functional | to be updated by QA |
 
 ### Observation
 

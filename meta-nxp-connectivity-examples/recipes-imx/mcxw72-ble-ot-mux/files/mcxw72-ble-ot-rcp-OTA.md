@@ -1,4 +1,4 @@
-# MCXW72 BLE + OpenThread RCP PRC: Firmware Update
+# MCXW72 BLE + OpenThread RCP RFP: Firmware Update
 
 The MCXW72 application and NBU firmware are updated from the i.MX93
 through the MCXW72 ROM bootloader (ISP mode), entered by a software
@@ -19,7 +19,7 @@ Versions after a Manual Update".
 
 ## Table of Contents
 
-- [MCXW72 BLE + OpenThread RCP PRC: Firmware Update](#mcxw72-ble--openthread-rcp-prc-firmware-update)
+- [MCXW72 BLE + OpenThread RCP RFP: Firmware Update](#mcxw72-ble--openthread-rcp-rfp-firmware-update)
   - [Table of Contents](#table-of-contents)
   - [MCXW72 Firmware Update from the i.MX93 (ROM ISP)](#mcxw72-firmware-update-from-the-imx93-rom-isp)
     - [Flashing the NBU and application binaries from the i.MX93](#flashing-the-nbu-and-application-binaries-from-the-imx93)
@@ -44,7 +44,7 @@ Two ISP entry methods are supported:
   rate. The application answers `'I' 'S' 'P' 0x81` and calls the ROM API
   `runBootloader()` with argument `0xEB100000` (ISP, UART, instance 0): the
   MCXW72 resets into the ROM ISP. No GPIO is needed. This requires a
-  running PRC application (`zephyr.elf` of this package).
+  running RFP application (`zephyr.elf` of this package).
 - **BOOT_CONFIG pin**: BOOT_CONFIG high and a RESET_b pulse. This works
   whatever the MCXW72 firmware state (empty, hung or corrupted).
 
@@ -139,6 +139,9 @@ Versions after a Manual Update" below.
   state, which must be unsecured.
 - Recovery: an erased application does not block the board. Enter ISP with
   the pin method and write `zephyr.bin` again.
+- On an NBU mismatch, a strict firmware blocks only the BLE and Thread
+  channels. The CONTROL and OTA channels stay open, so software ISP entry
+  still works and the NBU can be written again.
 
 ### Check the Versions after a Manual Update
 
@@ -172,15 +175,21 @@ After `rblhost -- reset` and `systemctl start mcxw72.target`, check that
 
 ```bash
 systemctl status mcxw72-muxd
-journalctl -u mcxw72-muxd | grep version
+journalctl -u mcxw72-muxd | grep -iE 'version|NBU'
 ```
 
-The log must contain `[muxd] MCXW72 version 3.0.0-prc-rc1 matches`. If
+The log must contain `[muxd] MCXW72 version 4.5.0-rc2-rfp2 matches`. If
 `mcxw72-muxd` failed with exit code 3, the versions differ or the MCXW72
 does not answer: flash the `zephyr.bin` matching `muxd --version`. The
 MCXW72 debug console prints the application version in its boot banner. See
 "Host/Firmware Version Check" in
 [mcxw72-ble-ot-rcp-README.md](mcxw72-ble-ot-rcp-README.md).
+
+The log also contains `[muxd] MCXW72 NBU <version> matches`. If
+`mcxw72-muxd` failed with exit code 4 (`--strict-nbu`), the NBU firmware is
+not the one expected by the application: flash the
+`mcxw72_nbu_dyn_full.bin` of the release. See "NBU Firmware Version Check"
+in [mcxw72-ble-ot-rcp-README.md](mcxw72-ble-ot-rcp-README.md).
 
 ## MCXW72 and Host Update over Matter OTA
 
@@ -294,7 +303,8 @@ ot-ctl-iwxxx state
 ```
 
 `muxd --version` and the `[muxd] MCXW72 version ... matches` line show the
-new version, `hci0` is UP RUNNING, the Thread state is `leader`, `router` or
+new version, the `[muxd] MCXW72 NBU ... matches` line shows the expected
+NBU, `hci0` is UP RUNNING, the Thread state is `leader`, `router` or
 `child`.
 
 To apply a payload tar already on the requestor without a Matter download
@@ -337,43 +347,48 @@ anything is stopped or flashed:
 | `zephyr.bin` + `muxd`/`mcxw_isp` (coupled) | `number=` in MANIFEST | `number=` in `/root/mcxw_ota/last_ok/MANIFEST` | image >= installed |
 | NBU | `nbu_version=` in MANIFEST (`-N` of `mcxw_ota_pack.sh`) | last `NBU firmware X.Y.Z` line of `journalctl -u mcxw72-muxd` | image >= installed |
 
-- Each field is compared as an integer (`3.0.0.9 < 3.0.0.10`, `1.9.38 < 1.10.0`).
+- Each field is compared as an integer (`4.5.0.9 < 4.5.0.10`, `1.9.38 < 1.10.0`).
 - The same number is accepted only with the same version string (reflash of the same release).
   The same number with another string is refused: `VERSION_TWEAK` was not incremented.
 - An image without `number=` is refused.
 - On the first update there is no `last_ok` yet, so the application/host number is not checked.
 - Without `nbu_version` in MANIFEST, the NBU is not checked.
 - The NBU version is the 3-byte `versionNumber` of the NBU info block (read with
-  `PLATFORM_GetNbuInfo()`), not a string in the binary. All current NBU binaries
-  (`mcxw72_nbu_dyn_full*.bin`, including the debug builds) report `1.9.38` with the same sha
-  `19ddc3b3fce4f9c2`, so the NBU check cannot tell them apart. It only becomes useful once the
-  NBU team increments this version for every delivery.
+  `PLATFORM_GetNbuInfo()`), not a string in the binary. The NBU of this release reports
+  `1.9.41` with sha `d8d0a414cd25fe28`. At boot the application also compares the running NBU
+  with `CONFIG_APP_NBU_EXPECTED_VERSION` (see "NBU Firmware Version Check" in
+  [mcxw72-ble-ot-rcp-README.md](mcxw72-ble-ot-rcp-README.md)).
 - `-F` skips the check, for a deliberate downgrade:
   `mcxw_ota.sh -F -f /root/mcxw_ota/payload.tar`.
 
 #### Release numbering rule
 
-The version string (`3.0.0-prc-rc1`) is a label for humans and is never compared: a text
-comparison cannot order `prc-rc2` and `prc` correctly. The order comes only from the release
+The version string (`4.5.0-rc2-rfp2`) is a label for humans and is never compared: a text
+comparison cannot order `rfp-rc2` and `rfp` correctly. The order comes only from the release
 number `MAJOR.MINOR.PATCHLEVEL.VERSION_TWEAK`, read from the `VERSION` file
 (`make -s number`):
 
-- `VERSION_TWEAK` is a delivery counter. Increment it by 1 for every delivery (rc, EAR, GA,
-  hotfix), never reset it while MAJOR.MINOR.PATCHLEVEL stays the same.
-- `EXTRAVERSION` is free text (`prc-rc1`, `prc`, empty for GA).
+- MAJOR.MINOR.PATCHLEVEL follow the NXP Zephyr downstream release the patch applies on
+  (`nxp-v4.5.0-rc2` gives `4.5.0`).
+- `EXTRAVERSION` is `rc<N>-rfp<D>` on a release candidate, `rfp<D>` on the final release, with
+  `<D>` the RFP drop number (1..9) on the same Zephyr release.
+- `VERSION_TWEAK` is `N x 10 + D` on a release candidate and `200 + D` on the final release, so
+  the number always grows.
 - Both `VERSION` files (Zephyr sample and `mcxw72-ble-ot-mux` recipe) must stay identical.
 - `VERSION_TWEAK` is only used by the OTA check. The firmware banner, the VER answer and the
   strict muxd/firmware check use `APP_VERSION_STRING` (`MAJOR.MINOR.PATCHLEVEL-EXTRAVERSION`),
   which Zephyr builds without the TWEAK. Change `EXTRAVERSION` for every delivery as well, so
   that a manual flash of one side only is still detected by muxd.
 
-| Delivery | EXTRAVERSION | VERSION_TWEAK | number | string |
-|----------|--------------|---------------|--------|--------|
-| PRC rc1 | `prc-rc1` | 1 | `3.0.0.1` | `3.0.0-prc-rc1` |
-| PRC rc2 | `prc-rc2` | 2 | `3.0.0.2` | `3.0.0-prc-rc2` |
-| PRC | `prc` | 3 | `3.0.0.3` | `3.0.0-prc` |
-| GA (General Availability, final release) | empty | 4 | `3.0.0.4` | `3.0.0` |
-| hotfix | empty | 0 | `3.0.1.0` | `3.0.1` |
+| Zephyr release | Drop | EXTRAVERSION | VERSION_TWEAK | number | string |
+|----------------|------|--------------|---------------|--------|--------|
+| `nxp-v4.5.0-rc2` | 1 | `rc2-rfp1` | 21 | `4.5.0.21` | `4.5.0-rc2-rfp1` |
+| `nxp-v4.5.0-rc2` | 2 | `rc2-rfp2` | 22 | `4.5.0.22` | `4.5.0-rc2-rfp2` |
+| `nxp-v4.5.0-rc3` | 1 | `rc3-rfp1` | 31 | `4.5.0.31` | `4.5.0-rc3-rfp1` |
+| `nxp-v4.5.0` | 1 | `rfp1` | 201 | `4.5.0.201` | `4.5.0-rfp1` |
+
+A PRC board (`3.0.0-rfp-rc1`, number `3.0.0.1`) accepts the RFP image: `4.5.0.21` is
+higher.
 
 On refusal the log shows `Downgrade refused: ...` then `Version check failed, nothing changed`.
 

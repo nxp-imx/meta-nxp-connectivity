@@ -1,4 +1,4 @@
-# MCXW72 BLE + OpenThread RCP PRC: systemd, Thread and Matter
+# MCXW72 BLE + OpenThread RCP RFP: systemd, Thread and Matter
 
 This file describes the systemd services, the backbone interface, the
 persistent Thread network and Matter commissioning and control.
@@ -22,7 +22,7 @@ the manual start of `muxd`, `btattach` and `otbr-agent`.
 |---|---|
 | `mcxw72.target` | Groups the five services, enabled at boot (`multi-user.target`) |
 | `mcxw72-backbone.service` | Runs `mcxw72_backbone_up.sh`: selects Ethernet or Wi-Fi as `otbr-agent` backbone. Started before `otbr-agent`. Not stopped by `systemctl stop mcxw72.target` |
-| `mcxw72-muxd.service` | `muxd --uart $MCXW72_UART --baud $MCXW72_BAUD $MUXD_OPTS --link-dir /run/mcxw72`. Ready when `/run/mcxw72/ready` exists. Restarted on failure, except on a version mismatch (exit code 3) |
+| `mcxw72-muxd.service` | `muxd --uart $MCXW72_UART --baud $MCXW72_BAUD $MUXD_OPTS --link-dir /run/mcxw72`. Ready when `/run/mcxw72/ready` exists. Restarted on failure, except on a version mismatch (exit code 3) or an unexpected NBU firmware with `--strict-nbu` (exit code 4) |
 | `mcxw72-btattach.service` | `btattach -B /run/mcxw72/ble -P h4` (`hci0`) |
 | `mcxw72-otbr.service` | `otbr-agent` on `spinel+hdlc+uart:///run/mcxw72/thread?uart-baudrate=921600` |
 | `mcxw72-thread.service` | Runs `mcxw72_thread_up.sh` once `otbr-agent` is up: Thread network bring-up |
@@ -77,7 +77,7 @@ enabled at boot). The manual deployment below is only needed on an i.MX93
 image built without the recipe, or to test a change without rebuilding the
 image. Source files: `sources/meta-nxp-connectivity/meta-nxp-connectivity-examples/recipes-imx/mcxw72-ble-ot-mux/files/systemd/`. `muxd`
 and `mcxw_isp` are built on the i.MX93 and installed in `/usr/sbin/` (see
-"Build the C Implementation" in
+"Build muxd" in
 [mcxw72-ble-ot-rcp-README.md](mcxw72-ble-ot-rcp-README.md)).
 
 | Source file | Location on the i.MX93 | Mode |

@@ -51,6 +51,7 @@
 #define VERSION_TRIES      3
 #define VERSION_TIMEOUT_MS 1000L
 #define EXIT_VERSION       3
+#define EXIT_NBU           4
 
 static int g_verbose;
 
@@ -429,6 +430,8 @@ static void usage(const char *p)
 		"  --out <base>      replay output base name (default 'replay')\n"
 		"  --link-dir DIR    publish the PTYs as DIR/ble and DIR/thread, then\n"
 		"                    create DIR/ready (fixed paths for btattach/otbr-agent)\n"
+		"  --strict-nbu      exit with code 4 when the NBU is not the expected one\n"
+		"                    or its version is unknown\n"
 		"  -v                verbose\n"
 		"  --version         print the release version and exit\n"
 		"muxd %s refuses to start when the MCXW72 application version differs.\n",
@@ -446,6 +449,7 @@ int main(int argc, char **argv)
 	 * omitting these flags keeps the historical behaviour (profile 0, auto
 	 * fragment, profile-defined quota). */
 	int sched = -1, frag = -1, quota = -1;
+	int strict_nbu = 0;
 
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--uart") && i + 1 < argc) {
@@ -466,6 +470,8 @@ int main(int argc, char **argv)
 			g_link_dir = argv[++i];
 		} else if (!strcmp(argv[i], "--no-flow")) {
 			flow = 0;
+		} else if (!strcmp(argv[i], "--strict-nbu")) {
+			strict_nbu = 1;
 		} else if (!strcmp(argv[i], "-v")) {
 			g_verbose = 1;
 		} else if (!strcmp(argv[i], "--version")) {
@@ -533,18 +539,44 @@ int main(int argc, char **argv)
 		fprintf(stderr, "[muxd] MCXW72 version %s matches\n", fw_ver);
 	}
 
-	/* NBU firmware version, informative only: never blocks the start. */
+	/*
+	 * NBU firmware version. Status 3 (BLE and Thread blocked by the
+	 * firmware) is always fatal; with --strict-nbu, an unexpected or
+	 * unknown NBU is fatal too. Fatal cases exit with EXIT_NBU, which
+	 * mcxw72-muxd.service does not restart.
+	 */
 	{
 		char nbu_ver[192];
 		int nrc = nbu_version_query(uart_path, baud, flow, nbu_ver, sizeof(nbu_ver), 1,
 					    VERSION_TIMEOUT_MS);
+		int fatal = 0;
 
-		if (nrc == 0) {
-			fprintf(stderr, "[muxd] MCXW72 NBU %s\n", nbu_ver);
-		} else if (nrc > 0) {
-			fprintf(stderr, "[muxd] MCXW72 NBU unknown (%s)\n", nbu_ver);
+		if (nrc == NBU_ST_OK) {
+			fprintf(stderr, "[muxd] MCXW72 NBU %s matches\n", nbu_ver);
+		} else if (nrc == NBU_ST_BLOCKED) {
+			fprintf(stderr,
+				"[muxd] ERROR: MCXW72 NBU unexpected (%s): BLE and Thread "
+				"blocked by the MCXW72\n", nbu_ver);
+			fatal = 1;
 		} else {
-			fprintf(stderr, "[muxd] MCXW72 NBU unknown (no answer)\n");
+			if (nrc == NBU_ST_DIFF) {
+				fprintf(stderr, "[muxd] %s: MCXW72 NBU unexpected (%s)\n",
+					(strict_nbu != 0) ? "ERROR" : "WARNING", nbu_ver);
+			} else if (nrc < 0) {
+				fprintf(stderr, "[muxd] %s: MCXW72 NBU unknown (no answer)\n",
+					(strict_nbu != 0) ? "ERROR" : "WARNING");
+			} else {
+				fprintf(stderr, "[muxd] %s: MCXW72 NBU unknown (%s)\n",
+					(strict_nbu != 0) ? "ERROR" : "WARNING", nbu_ver);
+			}
+			fatal = strict_nbu;
+		}
+		if (fatal != 0) {
+			fprintf(stderr,
+				"[muxd] Flash the NBU firmware delivered with release %s "
+				"(mcxw72_nbu_dyn_full.bin). muxd does not start.\n",
+				APP_VERSION);
+			return EXIT_NBU;
 		}
 	}
 

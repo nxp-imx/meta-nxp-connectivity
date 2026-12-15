@@ -12,7 +12,8 @@
  *
  * NBU request      : 'V' 'E' 'R' 0x02
  * NBU response     : 'V' 'E' 'R' 0x82 <status> <NBU version string, no NUL>
- *   status 0x00: NBU version read, 0x01: not available.
+ *   status 0x00: expected NBU, 0x01: not available, 0x02: unexpected NBU,
+ *   0x03: unexpected NBU, BLE and Thread blocked by the firmware.
  *   A firmware without this command does not answer.
  *
  * The UART is opened, queried and closed here, before the mux port takes
@@ -230,5 +231,5 @@ int nbu_version_query(const char *dev, int baud, int rtscts, char *out, size_t o
 			&status, tries, timeout_ms) != 0) {
 		return -1;
 	}
-	return (status == 0) ? 0 : 1;
+	return status;
 }

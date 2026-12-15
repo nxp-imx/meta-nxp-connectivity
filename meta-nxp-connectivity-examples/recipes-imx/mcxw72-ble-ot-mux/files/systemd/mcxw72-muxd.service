@@ -3,7 +3,8 @@
 #
 # muxd: splits the MCXW72 UART into a BLE HCI PTY and a Spinel PTY,
 # published as $MCXW72_RUN_DIR/ble and $MCXW72_RUN_DIR/thread.
-# Exit code 3 (firmware/host version mismatch or no answer) is not retried.
+# Exit codes 3 (firmware/host version mismatch or no answer) and 4
+# (unexpected NBU firmware) are not retried.
 
 [Unit]
 Description=MCXW72 BLE/Thread UART multiplexer (muxd)
@@ -19,7 +20,7 @@ ExecStart=/bin/sh -c 'exec /usr/sbin/muxd --uart "$MCXW72_UART" --baud "$MCXW72_
 ExecStartPost=/bin/sh -c 'i=0; while [ ! -e "$MCXW72_RUN_DIR/ready" ]; do i=$((i + 1)); [ "$i" -gt 100 ] && exit 1; sleep 0.1; done'
 Restart=on-failure
 RestartSec=2
-RestartPreventExitStatus=3
+RestartPreventExitStatus=3 4
 
 [Install]
 WantedBy=mcxw72.target

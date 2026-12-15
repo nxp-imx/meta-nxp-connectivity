@@ -32,10 +32,14 @@ int version_query(const char *dev, int baud, int rtscts, char *out, size_t out_l
 
 /*
  * Open dev, ask the MCXW72 for its NBU firmware version, close dev.
- * Returns 0 with the NUL-terminated NBU version in out, 1 when the MCXW72
- * answers that the NBU version is not available (reason in out), -1 when
- * there is no answer (firmware without this command).
+ * Returns the NBU status of the answer (NBU_ST_*) with the NUL-terminated
+ * NBU version or error string in out, -1 when there is no answer (firmware
+ * without this command).
  */
+#define NBU_ST_OK      0
+#define NBU_ST_NONE    1
+#define NBU_ST_DIFF    2
+#define NBU_ST_BLOCKED 3
 int nbu_version_query(const char *dev, int baud, int rtscts, char *out, size_t out_len,
 		      int tries, long timeout_ms);
 
