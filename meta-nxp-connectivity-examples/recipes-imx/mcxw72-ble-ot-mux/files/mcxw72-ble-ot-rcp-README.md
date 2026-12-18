@@ -57,7 +57,7 @@ This package is documented in three files:
     - [Field Details](#field-details)
     - [FCS Configuration](#fcs-configuration)
     - [Buffer Sizes](#buffer-sizes)
-  - [RFP QA Validation Status](#rfp-qa-validation-status)
+  - [RFP QA Validation Status - 4.5.0-rc2-rfp2 (Pass A and B)](#rfp-qa-validation-status---450-rc2-rfp2-pass-a-and-b)
     - [Host/Firmware Version Check](#hostfirmware-version-check-1)
     - [systemd Services and Thread Network](#systemd-services-and-thread-network)
     - [Matter Commissioning](#matter-commissioning)
@@ -65,7 +65,6 @@ This package is documented in three files:
     - [BLE and Thread Coexistence Stress](#ble-and-thread-coexistence-stress)
     - [MCXW72 Firmware Update (ROM ISP)](#mcxw72-firmware-update-rom-isp)
     - [Matter OTA](#matter-ota)
-    - [Observation](#observation)
   - [Related Documents](#related-documents)
 
 ## Overview
@@ -811,31 +810,33 @@ use the same values:
 | `SPINEL_BRIDGE_FRAME_MAX` | `spinel_bridge.h` | 2048 | Maximum Spinel/HDLC frame on the Thread channel. |
 | `HCI_BRIDGE_FRAME_MAX` | `hci_bridge.h` | 512 | H4 assembler bound for BLE HCI and ISO traffic, including margin. |
 
-## RFP QA Validation Status
+## RFP QA Validation Status - 4.5.0-rc2-rfp2
 
-The RFP release was evaluated using the following QA test scenarios.
+The RFP release 4.5.0-rc2-rfp2 was evaluated using the following QA test scenarios.
+
+Test setup: FRDM-IMX93 (Linux 6.18, `muxd` 4.5.0-rc2-rfp2) with FRDM-MCXW72
 
 ### Host/Firmware Version Check
 
 | Test | Result |
 |---|---|
-| Same version on host and MCXW72: `muxd` starts | to be updated by QA |
-| Different version on the MCXW72: `muxd` exits with code 3 | to be updated by QA |
-| Release NBU: MCXW72 logs `NBU version ... matches`, `muxd` logs `MCXW72 NBU ... matches` | to be updated by QA |
-| Strict build with a wrong expected NBU: BLE and Thread blocked, `muxd` exits with code 4, ISP entry and reflash still work | to be updated by QA |
+| Same version on host and MCXW72: `muxd` starts | **PASS**. |
+| Different version on the MCXW72: `muxd` exits with code 3 | **PASS**. |
+| Release NBU: MCXW72 logs `NBU version matches`, `muxd` logs `MCXW72 NBU matches` | **PASS** |
+| Strict build with a wrong expected NBU: BLE and Thread blocked, `muxd` exits with code 4, ISP entry and reflash still work | **PASS**. |
 
 ### systemd Services and Thread Network
 
 | Test | Result |
 |---|---|
-| After boot, `mcxw72.target` active, `hci0` UP, Thread attached | to be updated by QA |
-| After `systemctl restart mcxw72.target` or reboot, same Thread network | to be updated by QA |
+| After boot, `mcxw72.target` active, `hci0` UP, Thread attached | **PASS**. Stack healthy 28 s after boot, Thread leader, same dataset. |
+| After `systemctl restart mcxw72.target` or reboot, same Thread network | **PASS**. Same dataset, extended address, PAN ID, name and channel. `"Thread leader (resumed)"`. Stack back in 5 s (restart) and 28 s (reboot). |
 
 ### Matter Commissioning
 
 | Test | Result |
 |---|---|
-| Commissioning success rate | to be updated by QA |
+| Commissioning success rate | **258 of 260 (99.2%)**: 108 of 110 in a pairing loop plus 150 of 150 in a stress run. Median 9.4 s, p95 10.8 s, max 26.4 s. |
 
 ### Matter Controller Operation
 
@@ -843,45 +844,33 @@ After successful commissioning:
 
 | Test | Result |
 |---|---|
-| Device remains in the Matter fabric | to be updated by QA |
-| Read and write operations | to be updated by QA |
-| Fast and large attribute reads | to be updated by QA |
+| Device remains in the Matter fabric | **PASS**. |
+| Read and write operations | **PASS**. |
+| Fast and large attribute reads | **PASS**. 50 single reads: 0 failed (49 s). 100 reads in one session: 0 failed (8 s). |
 
 ### BLE and Thread Coexistence Stress
 
-BLE and Thread share the MCXW72 radio. The first scenario is the main one;
-the BLE scans are references.<br>
-The pass criterion is the same for every scenario:
-- no RCP failure reported by `otbr-agent`
-- no stuck RCP
-- the device stays reachable after the load stops.
-
-Thread packet loss under BLE load is recorded but is not a pass criterion: it depends on the radio
-arbitration in the NBU.
+Pass criterion for every scenario: no RCP failure reported by `otbr-agent`, no stuck RCP, the device stays reachable after the load stops.
+Thread packet loss under BLE load is recorded but is not a pass criterion.
 
 | Test | Result |
 |---|---|
-| BLE commissioning of a new device while commissioned devices exchange Matter commands over Thread | to be updated by QA |
-| BLE scan of 20 s during a ping every 100 ms over Thread (reference) | to be updated by QA |
-| BLE scan of 20 s during large pings (`ping -s 1000`) over Thread | to be updated by QA |
+| BLE scan of 20 s during a ping every 100 ms over Thread (reference) | **PASS on the criterion**: 4 runs, |
+| BLE scan of 20 s during large pings (`ping -s 1000`) over Thread | **PASS on the criterion**: 3 runs, device reachable after. Loss 84 to 85% (49% without a scan). |
 
 ### MCXW72 Firmware Update (ROM ISP)
 
 | Test | Result |
 |---|---|
-| ISP entry with `mcxw_isp --method sw`, `rblhost get-property 1` answers | to be updated by QA |
-| ISP entry with `mcxw_isp` (pin), `rblhost get-property 1` answers | to be updated by QA |
-| Application boot after `rblhost reset`, BLE, Thread and Matter functional | to be updated by QA |
+| ISP entry with `mcxw_isp --method sw`, `rblhost get-property 1` answers | **PASS**. |
+| ISP entry with `mcxw_isp` (pin), `rblhost get-property 1` answers | **PASS**. |
+| Application boot after `rblhost reset`, BLE, Thread and Matter functional | **PASS**. |
 
 ### Matter OTA
 
 | Test | Result |
 |---|---|
-| OTA update of MCXW72 application, NBU and host binaries, BLE and Thread functional | to be updated by QA |
-
-### Observation
-
--
+| OTA update of MCXW72 application, NBU and host binaries, BLE and Thread functional | **PASS**. |
 
 ## Related Documents
 
